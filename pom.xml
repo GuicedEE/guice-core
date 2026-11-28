@@ -20,6 +20,13 @@
         <name>Google, Inc.</name>
         <url>http://www.google.com</url>
     </organization>
+
+    <scm>
+        <url>https://github.com/GuicedEE/guice-core</url>
+        <connection>scm:git:https://github.com/GuicedEE/guice-core.git</connection>
+        <developerConnection>scm:git:https://github.com/GuicedEE/guice-core.git</developerConnection>
+    </scm>
+
     <properties>
         <project.scm.nameUrl>/GuicedEE/guice-core</project.scm.nameUrl>
     </properties>
