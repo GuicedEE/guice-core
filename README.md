@@ -22,7 +22,7 @@ A **full source copy** of [Google Guice 7](https://github.com/google/guice) repa
 
 ```xml
 <dependency>
-    <groupId>com.guicedee.modules.services</groupId>
+    <groupId>guiced.net.services</groupId>
     <artifactId>guice</artifactId>
 </dependency>
 ```
