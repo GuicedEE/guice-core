@@ -1,0 +1,19 @@
+name: Publish Guiced Guice Core snapshot
+
+on:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: write
+  packages: write
+  checks: write
+  pull-requests: write
+
+jobs:
+  publish:
+    uses: GuicedEE/Workflows/.github/workflows/projects.yml@master
+    with:
+      name: Guiced Guice Core
+      snapshotOnly: true
+    secrets: inherit
