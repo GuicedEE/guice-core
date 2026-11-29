@@ -21,63 +21,58 @@ import com.google.inject.Provider;
 import com.google.inject.internal.InjectorImpl.JitLimitation;
 import com.google.inject.spi.Dependency;
 
-
 /** Delegates to a custom factory which is also bound in the injector. */
 final class BoundProviderFactory<T> extends ProviderInternalFactory<T> implements CreationListener {
 
-  private final ProvisionListenerStackCallback<T> provisionCallback;
-  private final InjectorImpl injector;
-  final Key<? extends Provider<? extends T>> providerKey;
-  private InternalFactory<? extends Provider<? extends T>> providerFactory;
+    private final ProvisionListenerStackCallback<T> provisionCallback;
+    private final InjectorImpl injector;
+    final Key<? extends Provider<? extends T>> providerKey;
+    private InternalFactory<? extends Provider<? extends T>> providerFactory;
 
-  BoundProviderFactory(
-      InjectorImpl injector,
-      Key<? extends Provider<? extends T>> providerKey,
-      Object source,
-      ProvisionListenerStackCallback<T> provisionCallback) {
-    super(source);
-    this.provisionCallback = provisionCallback;
-    this.injector = injector;
-    this.providerKey = providerKey;
-  }
-
-  @Override
-  public void notify(Errors errors) {
-    try {
-      providerFactory =
-          injector.getInternalFactory(
-              providerKey, errors.withSource(source), JitLimitation.NEW_OR_EXISTING_JIT);
-    } catch (ErrorsException e) {
-      errors.merge(e.getErrors());
+    BoundProviderFactory(
+            InjectorImpl injector,
+            Key<? extends Provider<? extends T>> providerKey,
+            Object source,
+            ProvisionListenerStackCallback<T> provisionCallback) {
+        super(source);
+        this.provisionCallback = provisionCallback;
+        this.injector = injector;
+        this.providerKey = providerKey;
     }
-  }
 
-  @Override
-  public T get(InternalContext context, Dependency<?> dependency, boolean linked)
-      throws InternalProvisionException {
-    try {
-      Provider<? extends T> provider = providerFactory.get(context, dependency, true);
-      return circularGet(provider, context, dependency, provisionCallback);
-    } catch (InternalProvisionException ipe) {
-      throw ipe.addSource(providerKey);
+    @Override
+    public void notify(Errors errors) {
+        try {
+            providerFactory = injector.getInternalFactory(
+                    providerKey, errors.withSource(source), JitLimitation.NEW_OR_EXISTING_JIT);
+        } catch (ErrorsException e) {
+            errors.merge(e.getErrors());
+        }
     }
-  }
 
-  @Override
-  protected T provision(
-      Provider<? extends T> provider,
-      Dependency<?> dependency,
-      ConstructionContext<T> constructionContext)
-      throws InternalProvisionException {
-    try {
-      return super.provision(provider, dependency, constructionContext);
-    } catch (RuntimeException userException) {
-      throw InternalProvisionException.errorInProvider(userException);
+    @Override
+    public T get(InternalContext context, Dependency<?> dependency, boolean linked) throws InternalProvisionException {
+        try {
+            Provider<? extends T> provider = providerFactory.get(context, dependency, true);
+            return circularGet(provider, context, dependency, provisionCallback);
+        } catch (InternalProvisionException ipe) {
+            throw ipe.addSource(providerKey);
+        }
     }
-  }
 
-  @Override
-  public String toString() {
-    return providerKey.toString();
-  }
+    @Override
+    protected T provision(
+            Provider<? extends T> provider, Dependency<?> dependency, ConstructionContext<T> constructionContext)
+            throws InternalProvisionException {
+        try {
+            return super.provision(provider, dependency, constructionContext);
+        } catch (RuntimeException userException) {
+            throw InternalProvisionException.errorInProvider(userException);
+        }
+    }
+
+    @Override
+    public String toString() {
+        return providerKey.toString();
+    }
 }

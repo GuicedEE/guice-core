@@ -30,28 +30,28 @@ import java.lang.annotation.Annotation;
  */
 public class DefaultBindingScopingVisitor<V> implements BindingScopingVisitor<V> {
 
-  /** Default visit implementation. Returns {@code null}. */
-  protected V visitOther() {
-    return null;
-  }
+    /** Default visit implementation. Returns {@code null}. */
+    protected V visitOther() {
+        return null;
+    }
 
-  @Override
-  public V visitEagerSingleton() {
-    return visitOther();
-  }
+    @Override
+    public V visitEagerSingleton() {
+        return visitOther();
+    }
 
-  @Override
-  public V visitScope(Scope scope) {
-    return visitOther();
-  }
+    @Override
+    public V visitScope(Scope scope) {
+        return visitOther();
+    }
 
-  @Override
-  public V visitScopeAnnotation(Class<? extends Annotation> scopeAnnotation) {
-    return visitOther();
-  }
+    @Override
+    public V visitScopeAnnotation(Class<? extends Annotation> scopeAnnotation) {
+        return visitOther();
+    }
 
-  @Override
-  public V visitNoScoping() {
-    return visitOther();
-  }
+    @Override
+    public V visitNoScoping() {
+        return visitOther();
+    }
 }

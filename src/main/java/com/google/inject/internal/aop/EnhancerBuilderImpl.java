@@ -41,78 +41,72 @@ import java.util.function.Function;
  */
 final class EnhancerBuilderImpl implements BytecodeGen.EnhancerBuilder {
 
-  /** Lazy association between classes and their generated enhancers. */
-  private static final ClassValue<
-          Map<BitSet, Function<String, BiFunction<Object, Object[], Object>>>>
-      ENHANCERS =
-          new ClassValue<Map<BitSet, Function<String, BiFunction<Object, Object[], Object>>>>() {
-            @Override
-            protected Map<BitSet, Function<String, BiFunction<Object, Object[], Object>>>
-                computeValue(Class<?> hostClass) {
-              return new HashMap<>();
-            }
-          };
+    /** Lazy association between classes and their generated enhancers. */
+    private static final ClassValue<Map<BitSet, Function<String, BiFunction<Object, Object[], Object>>>> ENHANCERS =
+            new ClassValue<Map<BitSet, Function<String, BiFunction<Object, Object[], Object>>>>() {
+                @Override
+                protected Map<BitSet, Function<String, BiFunction<Object, Object[], Object>>> computeValue(
+                        Class<?> hostClass) {
+                    return new HashMap<>();
+                }
+            };
 
-  private final Class<?> hostClass;
+    private final Class<?> hostClass;
 
-  private final Method[] enhanceableMethods;
+    private final Method[] enhanceableMethods;
 
-  private final Map<Method, Method> bridgeDelegates;
+    private final Map<Method, Method> bridgeDelegates;
 
-  private final boolean aheadOfTime;
+    private final boolean aheadOfTime;
 
-  // AOT builders must never reuse the JVM's dynamically linked invoker tables.
-  private final Map<BitSet, Function<String, BiFunction<Object, Object[], Object>>> preparedEnhancers;
+    // AOT builders must never reuse the JVM's dynamically linked invoker tables.
+    private final Map<BitSet, Function<String, BiFunction<Object, Object[], Object>>> preparedEnhancers;
 
-  EnhancerBuilderImpl(
-      Class<?> hostClass,
-      Collection<Method> enhanceableMethods,
-      Map<Method, Method> bridgeDelegates,
-      boolean aheadOfTime) {
+    EnhancerBuilderImpl(
+            Class<?> hostClass,
+            Collection<Method> enhanceableMethods,
+            Map<Method, Method> bridgeDelegates,
+            boolean aheadOfTime) {
 
-    this.hostClass = hostClass;
-    this.enhanceableMethods = enhanceableMethods.toArray(new Method[0]);
-    this.bridgeDelegates = ImmutableMap.copyOf(bridgeDelegates);
-    this.aheadOfTime = aheadOfTime;
-    this.preparedEnhancers = aheadOfTime ? new HashMap<>() : null;
-  }
-
-  @Override
-  public Method[] getEnhanceableMethods() {
-    return enhanceableMethods;
-  }
-
-  @Override
-  public Function<String, BiFunction<Object, Object[], Object>> buildEnhancer(
-      BitSet methodIndices) {
-    if ((hostClass.getModifiers() & FINAL) != 0) {
-      throw new IllegalArgumentException("Cannot subclass final " + hostClass);
+        this.hostClass = hostClass;
+        this.enhanceableMethods = enhanceableMethods.toArray(new Method[0]);
+        this.bridgeDelegates = ImmutableMap.copyOf(bridgeDelegates);
+        this.aheadOfTime = aheadOfTime;
+        this.preparedEnhancers = aheadOfTime ? new HashMap<>() : null;
     }
 
-    Map<BitSet, Function<String, BiFunction<Object, Object[], Object>>> enhancers =
-        aheadOfTime ? preparedEnhancers : ENHANCERS.get(hostClass);
-    synchronized (enhancers) {
-      return enhancers.computeIfAbsent(
-          aheadOfTime ? (BitSet) methodIndices.clone() : methodIndices, this::doBuildEnhancer);
-    }
-  }
-
-  private Function<String, BiFunction<Object, Object[], Object>> doBuildEnhancer(
-      BitSet methodIndices) {
-    NavigableMap<String, Executable> glueMap = new TreeMap<>();
-
-    visitMembers(
-        hostClass.getDeclaredConstructors(),
-        hasPackageAccess(),
-        ctor -> glueMap.put(signature(ctor), ctor));
-
-    for (int methodIndex = methodIndices.nextSetBit(0);
-        methodIndex >= 0;
-        methodIndex = methodIndices.nextSetBit(methodIndex + 1)) {
-      Method method = enhanceableMethods[methodIndex];
-      glueMap.put(signature(method), method);
+    @Override
+    public Method[] getEnhanceableMethods() {
+        return enhanceableMethods;
     }
 
-    return new Enhancer(hostClass, bridgeDelegates, aheadOfTime).glue(glueMap);
-  }
+    @Override
+    public Function<String, BiFunction<Object, Object[], Object>> buildEnhancer(BitSet methodIndices) {
+        if ((hostClass.getModifiers() & FINAL) != 0) {
+            throw new IllegalArgumentException("Cannot subclass final " + hostClass);
+        }
+
+        Map<BitSet, Function<String, BiFunction<Object, Object[], Object>>> enhancers =
+                aheadOfTime ? preparedEnhancers : ENHANCERS.get(hostClass);
+        synchronized (enhancers) {
+            return enhancers.computeIfAbsent(
+                    aheadOfTime ? (BitSet) methodIndices.clone() : methodIndices, this::doBuildEnhancer);
+        }
+    }
+
+    private Function<String, BiFunction<Object, Object[], Object>> doBuildEnhancer(BitSet methodIndices) {
+        NavigableMap<String, Executable> glueMap = new TreeMap<>();
+
+        visitMembers(
+                hostClass.getDeclaredConstructors(), hasPackageAccess(), ctor -> glueMap.put(signature(ctor), ctor));
+
+        for (int methodIndex = methodIndices.nextSetBit(0);
+                methodIndex >= 0;
+                methodIndex = methodIndices.nextSetBit(methodIndex + 1)) {
+            Method method = enhanceableMethods[methodIndex];
+            glueMap.put(signature(method), method);
+        }
+
+        return new Enhancer(hostClass, bridgeDelegates, aheadOfTime).glue(glueMap);
+    }
 }

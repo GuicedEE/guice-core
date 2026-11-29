@@ -36,109 +36,105 @@ import java.util.Set;
 
 class ProviderInstanceBindingImpl<T> extends BindingImpl<T> implements ProviderInstanceBinding<T> {
 
-  final Provider<? extends T> providerInstance;
-  final ImmutableSet<InjectionPoint> injectionPoints;
+    final Provider<? extends T> providerInstance;
+    final ImmutableSet<InjectionPoint> injectionPoints;
 
-  public ProviderInstanceBindingImpl(
-      InjectorImpl injector,
-      Key<T> key,
-      Object source,
-      InternalFactory<? extends T> internalFactory,
-      Scoping scoping,
-      Provider<? extends T> providerInstance,
-      Set<InjectionPoint> injectionPoints) {
-    super(injector, key, source, internalFactory, scoping);
-    this.providerInstance = providerInstance;
-    this.injectionPoints = ImmutableSet.copyOf(injectionPoints);
-  }
-
-  public ProviderInstanceBindingImpl(
-      Object source,
-      Key<T> key,
-      Scoping scoping,
-      Set<InjectionPoint> injectionPoints,
-      Provider<? extends T> providerInstance) {
-    super(source, key, scoping);
-    this.injectionPoints = ImmutableSet.copyOf(injectionPoints);
-    this.providerInstance = providerInstance;
-  }
-
-  @Override
-  public <V> V acceptTargetVisitor(BindingTargetVisitor<? super T, V> visitor) {
-    if (providerInstance instanceof ProviderWithExtensionVisitor) {
-      return ((ProviderWithExtensionVisitor<? extends T>) providerInstance)
-          .acceptExtensionVisitor(visitor, this);
-    } else {
-      return visitor.visit(this);
+    public ProviderInstanceBindingImpl(
+            InjectorImpl injector,
+            Key<T> key,
+            Object source,
+            InternalFactory<? extends T> internalFactory,
+            Scoping scoping,
+            Provider<? extends T> providerInstance,
+            Set<InjectionPoint> injectionPoints) {
+        super(injector, key, source, internalFactory, scoping);
+        this.providerInstance = providerInstance;
+        this.injectionPoints = ImmutableSet.copyOf(injectionPoints);
     }
-  }
 
-  public Provider<? extends T> getProviderInstance() {
-    return Providers.guicify(providerInstance);
-  }
-
-  @Override
-  public Provider<? extends T> getUserSuppliedProvider() {
-    return providerInstance;
-  }
-
-  @Override
-  public Set<InjectionPoint> getInjectionPoints() {
-    return injectionPoints;
-  }
-
-  @Override
-  public Set<Dependency<?>> getDependencies() {
-    return providerInstance instanceof HasDependencies
-        ? ImmutableSet.copyOf(((HasDependencies) providerInstance).getDependencies())
-        : Dependency.forInjectionPoints(injectionPoints);
-  }
-
-  @Override
-  public BindingImpl<T> withScoping(Scoping scoping) {
-    return new ProviderInstanceBindingImpl<T>(
-        getSource(), getKey(), scoping, injectionPoints, providerInstance);
-  }
-
-  @Override
-  public BindingImpl<T> withKey(Key<T> key) {
-    return new ProviderInstanceBindingImpl<T>(
-        getSource(), key, getScoping(), injectionPoints, providerInstance);
-  }
-
-  @Override
-  public void applyTo(Binder binder) {
-    getScoping()
-        .applyTo(
-            withTrustedSource(GUICE_INTERNAL, binder, getSource())
-                .bind(getKey())
-                .toProvider(getUserSuppliedProvider()));
-  }
-
-  @Override
-  public String toString() {
-    return MoreObjects.toStringHelper(ProviderInstanceBinding.class)
-        .add("key", getKey())
-        .add("source", getSource())
-        .add("scope", getScoping())
-        .add("provider", providerInstance)
-        .toString();
-  }
-
-  @Override
-  public boolean equals(Object obj) {
-    if (obj instanceof ProviderInstanceBindingImpl) {
-      ProviderInstanceBindingImpl<?> o = (ProviderInstanceBindingImpl<?>) obj;
-      return getKey().equals(o.getKey())
-          && getScoping().equals(o.getScoping())
-          && Objects.equal(providerInstance, o.providerInstance);
-    } else {
-      return false;
+    public ProviderInstanceBindingImpl(
+            Object source,
+            Key<T> key,
+            Scoping scoping,
+            Set<InjectionPoint> injectionPoints,
+            Provider<? extends T> providerInstance) {
+        super(source, key, scoping);
+        this.injectionPoints = ImmutableSet.copyOf(injectionPoints);
+        this.providerInstance = providerInstance;
     }
-  }
 
-  @Override
-  public int hashCode() {
-    return Objects.hashCode(getKey(), getScoping());
-  }
+    @Override
+    public <V> V acceptTargetVisitor(BindingTargetVisitor<? super T, V> visitor) {
+        if (providerInstance instanceof ProviderWithExtensionVisitor) {
+            return ((ProviderWithExtensionVisitor<? extends T>) providerInstance).acceptExtensionVisitor(visitor, this);
+        } else {
+            return visitor.visit(this);
+        }
+    }
+
+    public Provider<? extends T> getProviderInstance() {
+        return Providers.guicify(providerInstance);
+    }
+
+    @Override
+    public Provider<? extends T> getUserSuppliedProvider() {
+        return providerInstance;
+    }
+
+    @Override
+    public Set<InjectionPoint> getInjectionPoints() {
+        return injectionPoints;
+    }
+
+    @Override
+    public Set<Dependency<?>> getDependencies() {
+        return providerInstance instanceof HasDependencies
+                ? ImmutableSet.copyOf(((HasDependencies) providerInstance).getDependencies())
+                : Dependency.forInjectionPoints(injectionPoints);
+    }
+
+    @Override
+    public BindingImpl<T> withScoping(Scoping scoping) {
+        return new ProviderInstanceBindingImpl<T>(getSource(), getKey(), scoping, injectionPoints, providerInstance);
+    }
+
+    @Override
+    public BindingImpl<T> withKey(Key<T> key) {
+        return new ProviderInstanceBindingImpl<T>(getSource(), key, getScoping(), injectionPoints, providerInstance);
+    }
+
+    @Override
+    public void applyTo(Binder binder) {
+        getScoping()
+                .applyTo(withTrustedSource(GUICE_INTERNAL, binder, getSource())
+                        .bind(getKey())
+                        .toProvider(getUserSuppliedProvider()));
+    }
+
+    @Override
+    public String toString() {
+        return MoreObjects.toStringHelper(ProviderInstanceBinding.class)
+                .add("key", getKey())
+                .add("source", getSource())
+                .add("scope", getScoping())
+                .add("provider", providerInstance)
+                .toString();
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (obj instanceof ProviderInstanceBindingImpl) {
+            ProviderInstanceBindingImpl<?> o = (ProviderInstanceBindingImpl<?>) obj;
+            return getKey().equals(o.getKey())
+                    && getScoping().equals(o.getScoping())
+                    && Objects.equal(providerInstance, o.providerInstance);
+        } else {
+            return false;
+        }
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(getKey(), getScoping());
+    }
 }

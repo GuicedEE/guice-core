@@ -25,38 +25,40 @@ import java.util.Map;
 
 /** Sets an injectable field. */
 final class SingleFieldInjector implements SingleMemberInjector {
-  final Field field;
-  final InjectionPoint injectionPoint;
-  final Dependency<?> dependency;
-  final InternalFactory<?> factory;
+    final Field field;
+    final InjectionPoint injectionPoint;
+    final Dependency<?> dependency;
+    final InternalFactory<?> factory;
 
-  public SingleFieldInjector(InjectorImpl injector, InjectionPoint injectionPoint,
-      Map<Class<? extends Annotation>, Map<Key<?>, InternalFactory<?>>> scopedFactories,
-      Errors errors)
-      throws ErrorsException {
-    this.injectionPoint = injectionPoint;
-    this.field = (Field) injectionPoint.getMember();
-    this.dependency = injectionPoint.getDependencies().get(0);
+    public SingleFieldInjector(
+            InjectorImpl injector,
+            InjectionPoint injectionPoint,
+            Map<Class<? extends Annotation>, Map<Key<?>, InternalFactory<?>>> scopedFactories,
+            Errors errors)
+            throws ErrorsException {
+        this.injectionPoint = injectionPoint;
+        this.field = (Field) injectionPoint.getMember();
+        this.dependency = injectionPoint.getDependencies().get(0);
 
-    // Ewwwww...
-    field.setAccessible(true);
-    factory = injector.getFieldFactory(dependency, field.getAnnotations(), scopedFactories, errors);
-  }
-
-  @Override
-  public InjectionPoint getInjectionPoint() {
-    return injectionPoint;
-  }
-
-  @Override
-  public void inject(InternalContext context, Object o) throws InternalProvisionException {
-    try {
-      Object value = factory.get(context, dependency, false);
-      field.set(o, value);
-    } catch (InternalProvisionException e) {
-      throw e.addSource(dependency);
-    } catch (IllegalAccessException e) {
-      throw new AssertionError(e); // a security manager is blocking us, we're hosed
+        // Ewwwww...
+        field.setAccessible(true);
+        factory = injector.getFieldFactory(dependency, field.getAnnotations(), scopedFactories, errors);
     }
-  }
+
+    @Override
+    public InjectionPoint getInjectionPoint() {
+        return injectionPoint;
+    }
+
+    @Override
+    public void inject(InternalContext context, Object o) throws InternalProvisionException {
+        try {
+            Object value = factory.get(context, dependency, false);
+            field.set(o, value);
+        } catch (InternalProvisionException e) {
+            throw e.addSource(dependency);
+        } catch (IllegalAccessException e) {
+            throw new AssertionError(e); // a security manager is blocking us, we're hosed
+        }
+    }
 }

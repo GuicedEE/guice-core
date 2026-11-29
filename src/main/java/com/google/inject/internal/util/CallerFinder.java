@@ -7,5 +7,5 @@ import java.util.function.Predicate;
  * for implementing it.
  */
 interface CallerFinder {
-  StackTraceElement findCaller(Predicate<String> shouldBeSkipped);
+    StackTraceElement findCaller(Predicate<String> shouldBeSkipped);
 }

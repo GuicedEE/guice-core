@@ -28,74 +28,72 @@ import java.util.List;
  */
 public final class SourceProvider {
 
-  private static final CallerFinder FINDER = loadCallerFinder();
+    private static final CallerFinder FINDER = loadCallerFinder();
 
-  /** Indicates that the source is unknown. */
-  public static final Object UNKNOWN_SOURCE = "[unknown source]";
+    /** Indicates that the source is unknown. */
+    public static final Object UNKNOWN_SOURCE = "[unknown source]";
 
-  private final SourceProvider parent;
-  private final ImmutableSet<String> classNamesToSkip;
+    private final SourceProvider parent;
+    private final ImmutableSet<String> classNamesToSkip;
 
-  public static final SourceProvider DEFAULT_INSTANCE =
-      new SourceProvider(
-          ImmutableSet.of(SourceProvider.class.getName(), NewThrowableFinder.class.getName()));
+    public static final SourceProvider DEFAULT_INSTANCE =
+            new SourceProvider(ImmutableSet.of(SourceProvider.class.getName(), NewThrowableFinder.class.getName()));
 
-  private SourceProvider(Iterable<String> classesToSkip) {
-    this(null, classesToSkip);
-  }
-
-  private SourceProvider(SourceProvider parent, Iterable<String> classesToSkip) {
-    this.parent = parent;
-
-    ImmutableSet.Builder<String> classNamesToSkipBuilder = ImmutableSet.builder();
-    for (String classToSkip : classesToSkip) {
-      if (parent == null || !parent.shouldBeSkipped(classToSkip)) {
-        classNamesToSkipBuilder.add(classToSkip);
-      }
+    private SourceProvider(Iterable<String> classesToSkip) {
+        this(null, classesToSkip);
     }
-    this.classNamesToSkip = classNamesToSkipBuilder.build();
-  }
 
-  /** Returns a new instance that also skips {@code moreClassesToSkip}. */
-  public SourceProvider plusSkippedClasses(Class<?>... moreClassesToSkip) {
-    return new SourceProvider(this, asStrings(moreClassesToSkip));
-  }
+    private SourceProvider(SourceProvider parent, Iterable<String> classesToSkip) {
+        this.parent = parent;
 
-  /** Returns true if the className should be skipped. */
-  private boolean shouldBeSkipped(String className) {
-    return (parent != null && parent.shouldBeSkipped(className))
-        || classNamesToSkip.contains(className);
-  }
-
-  /** Returns the class names as Strings */
-  private static List<String> asStrings(Class<?>... classes) {
-    List<String> strings = Lists.newArrayList();
-    for (Class<?> c : classes) {
-      strings.add(c.getName());
+        ImmutableSet.Builder<String> classNamesToSkipBuilder = ImmutableSet.builder();
+        for (String classToSkip : classesToSkip) {
+            if (parent == null || !parent.shouldBeSkipped(classToSkip)) {
+                classNamesToSkipBuilder.add(classToSkip);
+            }
+        }
+        this.classNamesToSkip = classNamesToSkipBuilder.build();
     }
-    return strings;
-  }
 
-  /**
-   * Returns the calling line of code. The selected line is the nearest to the top of the stack that
-   * is not skipped.
-   */
-  public StackTraceElement getCaller() {
-    return FINDER.findCaller(this::shouldBeSkipped);
-  }
-
-  /** Returns the non-skipped module class name. */
-  public Object getFromClassNames(List<String> moduleClassNames) {
-    Preconditions.checkNotNull(moduleClassNames, "The list of module class names cannot be null.");
-    for (final String moduleClassName : moduleClassNames) {
-      if (!shouldBeSkipped(moduleClassName)) {
-        return new StackTraceElement(moduleClassName, "configure", null, -1);
-      }
+    /** Returns a new instance that also skips {@code moreClassesToSkip}. */
+    public SourceProvider plusSkippedClasses(Class<?>... moreClassesToSkip) {
+        return new SourceProvider(this, asStrings(moreClassesToSkip));
     }
-    return UNKNOWN_SOURCE;
-  }
 
-  private static CallerFinder loadCallerFinder() {
-    return new NewThrowableFinder();
-  }
+    /** Returns true if the className should be skipped. */
+    private boolean shouldBeSkipped(String className) {
+        return (parent != null && parent.shouldBeSkipped(className)) || classNamesToSkip.contains(className);
+    }
+
+    /** Returns the class names as Strings */
+    private static List<String> asStrings(Class<?>... classes) {
+        List<String> strings = Lists.newArrayList();
+        for (Class<?> c : classes) {
+            strings.add(c.getName());
+        }
+        return strings;
+    }
+
+    /**
+     * Returns the calling line of code. The selected line is the nearest to the top of the stack that
+     * is not skipped.
+     */
+    public StackTraceElement getCaller() {
+        return FINDER.findCaller(this::shouldBeSkipped);
+    }
+
+    /** Returns the non-skipped module class name. */
+    public Object getFromClassNames(List<String> moduleClassNames) {
+        Preconditions.checkNotNull(moduleClassNames, "The list of module class names cannot be null.");
+        for (final String moduleClassName : moduleClassNames) {
+            if (!shouldBeSkipped(moduleClassName)) {
+                return new StackTraceElement(moduleClassName, "configure", null, -1);
+            }
+        }
+        return UNKNOWN_SOURCE;
+    }
+
+    private static CallerFinder loadCallerFinder() {
+        return new NewThrowableFinder();
+    }
 }

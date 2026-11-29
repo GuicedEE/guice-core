@@ -22,20 +22,21 @@ import com.google.inject.spi.Dependency;
 /** @author crazybob@google.com (Bob Lee) */
 final class ConstantFactory<T> implements InternalFactory<T> {
 
-  private final Initializable<T> initializable;
+    private final Initializable<T> initializable;
 
-  public ConstantFactory(Initializable<T> initializable) {
-    this.initializable = initializable;
-  }
+    public ConstantFactory(Initializable<T> initializable) {
+        this.initializable = initializable;
+    }
 
-  @Override
-  public T get(InternalContext context, Dependency<?> dependency, boolean linked)
-      throws InternalProvisionException {
-    return initializable.get();
-  }
+    @Override
+    public T get(InternalContext context, Dependency<?> dependency, boolean linked) throws InternalProvisionException {
+        return initializable.get();
+    }
 
-  @Override
-  public String toString() {
-    return MoreObjects.toStringHelper(ConstantFactory.class).add("value", initializable).toString();
-  }
+    @Override
+    public String toString() {
+        return MoreObjects.toStringHelper(ConstantFactory.class)
+                .add("value", initializable)
+                .toString();
+    }
 }

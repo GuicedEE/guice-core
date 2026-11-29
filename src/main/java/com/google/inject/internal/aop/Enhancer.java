@@ -123,314 +123,299 @@ import org.objectweb.asm.Type;
  */
 final class Enhancer extends AbstractGlueGenerator {
 
-  private static final String HANDLERS_NAME = "GUICE$HANDLERS";
+    private static final String HANDLERS_NAME = "GUICE$HANDLERS";
 
-  private static final String HANDLERS_DESCRIPTOR = "[Ljava/lang/reflect/InvocationHandler;";
+    private static final String HANDLERS_DESCRIPTOR = "[Ljava/lang/reflect/InvocationHandler;";
 
-  private static final String HANDLER_TYPE = Type.getInternalName(InvocationHandler.class);
+    private static final String HANDLER_TYPE = Type.getInternalName(InvocationHandler.class);
 
-  private static final String HANDLER_ARRAY_TYPE = Type.getInternalName(InvocationHandler[].class);
+    private static final String HANDLER_ARRAY_TYPE = Type.getInternalName(InvocationHandler[].class);
 
-  private static final String INVOKERS_NAME = "GUICE$INVOKERS";
+    private static final String INVOKERS_NAME = "GUICE$INVOKERS";
 
-  private static final String INVOKERS_DESCRIPTOR = "Ljava/lang/invoke/MethodHandle;";
+    private static final String INVOKERS_DESCRIPTOR = "Ljava/lang/invoke/MethodHandle;";
 
-  private static final String CALLBACK_DESCRIPTOR =
-      "(Ljava/lang/Object;"
-          + "Ljava/lang/reflect/Method;"
-          + "[Ljava/lang/Object;)"
-          + "Ljava/lang/Object;";
+    private static final String CALLBACK_DESCRIPTOR =
+            "(Ljava/lang/Object;Ljava/lang/reflect/Method;[Ljava/lang/Object;)Ljava/lang/Object;";
 
-  // Describes the LambdaMetafactory.metafactory method arguments and return type
-  private static final String METAFACTORY_DESCRIPTOR =
-      "(Ljava/lang/invoke/MethodHandles$Lookup;"
-          + "Ljava/lang/String;"
-          + "Ljava/lang/invoke/MethodType;"
-          + "Ljava/lang/invoke/MethodType;"
-          + "Ljava/lang/invoke/MethodHandle;"
-          + "Ljava/lang/invoke/MethodType;)"
-          + "Ljava/lang/invoke/CallSite;";
+    // Describes the LambdaMetafactory.metafactory method arguments and return type
+    private static final String METAFACTORY_DESCRIPTOR = "(Ljava/lang/invoke/MethodHandles$Lookup;"
+            + "Ljava/lang/String;"
+            + "Ljava/lang/invoke/MethodType;"
+            + "Ljava/lang/invoke/MethodType;"
+            + "Ljava/lang/invoke/MethodHandle;"
+            + "Ljava/lang/invoke/MethodType;)"
+            + "Ljava/lang/invoke/CallSite;";
 
-  private static final Type INDEX_TO_INVOKER_METHOD_TYPE =
-      Type.getMethodType("(I)Ljava/util/function/BiFunction;");
+    private static final Type INDEX_TO_INVOKER_METHOD_TYPE = Type.getMethodType("(I)Ljava/util/function/BiFunction;");
 
-  private static final Type RAW_INVOKER_METHOD_TYPE =
-      Type.getMethodType("(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;");
+    private static final Type RAW_INVOKER_METHOD_TYPE =
+            Type.getMethodType("(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;");
 
-  private static final Type INVOKER_METHOD_TYPE =
-      Type.getMethodType("(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;");
+    private static final Type INVOKER_METHOD_TYPE =
+            Type.getMethodType("(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;");
 
-  private final Map<Method, Method> bridgeDelegates;
+    private final Map<Method, Method> bridgeDelegates;
 
-  private final String checkcastToProxy;
+    private final String checkcastToProxy;
 
-  private final boolean aheadOfTime;
+    private final boolean aheadOfTime;
 
-  Enhancer(Class<?> hostClass, Map<Method, Method> bridgeDelegates, boolean aheadOfTime) {
-    super(hostClass, ENHANCER_BY_GUICE_MARKER);
-    this.bridgeDelegates = bridgeDelegates;
-    this.aheadOfTime = aheadOfTime;
+    Enhancer(Class<?> hostClass, Map<Method, Method> bridgeDelegates, boolean aheadOfTime) {
+        super(hostClass, ENHANCER_BY_GUICE_MARKER);
+        this.bridgeDelegates = bridgeDelegates;
+        this.aheadOfTime = aheadOfTime;
 
-    // The enhancer now always generates a named proxy class, so emitted bytecode can safely
-    // downcast `this` and other proxy instances to the generated proxy type.
-    this.checkcastToProxy = proxyName;
-  }
-
-  @Override
-  protected byte[] generateGlue(Collection<Executable> members) {
-    ClassWriter cw = new ClassWriter(COMPUTE_MAXS);
-
-    // target Java8 because that's all we need for the generated trampoline code
-    cw.visit(V1_8, PUBLIC | ACC_SUPER, proxyName, null, hostName, null);
-    cw.visitSource(GENERATED_SOURCE, null);
-
-    // this shared field either contains the trampoline or glue to make it into an invoker table
-    cw.visitField(PUBLIC | STATIC | FINAL, INVOKERS_NAME, INVOKERS_DESCRIPTOR, null, null)
-        .visitEnd();
-
-    setupInvokerTable(cw);
-
-    generateTrampoline(cw, members);
-
-    // this field will hold the handlers configured for this particular enhanced instance
-    cw.visitField(PRIVATE | FINAL, HANDLERS_NAME, HANDLERS_DESCRIPTOR, null, null).visitEnd();
-
-    Set<Method> remainingBridgeMethods = new HashSet<>(bridgeDelegates.keySet());
-
-    int methodIndex = 0;
-    for (Executable member : members) {
-      if (member instanceof Constructor<?>) {
-        enhanceConstructor(cw, (Constructor<?>) member);
-      } else {
-        enhanceMethod(cw, (Method) member, methodIndex++);
-        remainingBridgeMethods.remove(member);
-      }
+        // The enhancer now always generates a named proxy class, so emitted bytecode can safely
+        // downcast `this` and other proxy instances to the generated proxy type.
+        this.checkcastToProxy = proxyName;
     }
 
-    // replace any remaining bridge methods with virtual dispatch to their non-bridge targets
-    for (Method method : remainingBridgeMethods) {
-      Method target = bridgeDelegates.get(method);
-      if (target != null) {
-        generateVirtualBridge(cw, method, target);
-      }
+    @Override
+    protected byte[] generateGlue(Collection<Executable> members) {
+        ClassWriter cw = new ClassWriter(COMPUTE_MAXS);
+
+        // target Java8 because that's all we need for the generated trampoline code
+        cw.visit(V1_8, PUBLIC | ACC_SUPER, proxyName, null, hostName, null);
+        cw.visitSource(GENERATED_SOURCE, null);
+
+        // this shared field either contains the trampoline or glue to make it into an invoker table
+        cw.visitField(PUBLIC | STATIC | FINAL, INVOKERS_NAME, INVOKERS_DESCRIPTOR, null, null)
+                .visitEnd();
+
+        setupInvokerTable(cw);
+
+        generateTrampoline(cw, members);
+
+        // this field will hold the handlers configured for this particular enhanced instance
+        cw.visitField(PRIVATE | FINAL, HANDLERS_NAME, HANDLERS_DESCRIPTOR, null, null)
+                .visitEnd();
+
+        Set<Method> remainingBridgeMethods = new HashSet<>(bridgeDelegates.keySet());
+
+        int methodIndex = 0;
+        for (Executable member : members) {
+            if (member instanceof Constructor<?>) {
+                enhanceConstructor(cw, (Constructor<?>) member);
+            } else {
+                enhanceMethod(cw, (Method) member, methodIndex++);
+                remainingBridgeMethods.remove(member);
+            }
+        }
+
+        // replace any remaining bridge methods with virtual dispatch to their non-bridge targets
+        for (Method method : remainingBridgeMethods) {
+            Method target = bridgeDelegates.get(method);
+            if (target != null) {
+                generateVirtualBridge(cw, method, target);
+            }
+        }
+
+        cw.visitEnd();
+        return cw.toByteArray();
     }
 
-    cw.visitEnd();
-    return cw.toByteArray();
-  }
+    /** Generate static initializer to setup invoker table based on the trampoline. */
+    private void setupInvokerTable(ClassWriter cw) {
+        MethodVisitor mv = cw.visitMethod(PRIVATE | STATIC, "<clinit>", "()V", null, null);
+        mv.visitCode();
 
-  /** Generate static initializer to setup invoker table based on the trampoline. */
-  private void setupInvokerTable(ClassWriter cw) {
-    MethodVisitor mv = cw.visitMethod(PRIVATE | STATIC, "<clinit>", "()V", null, null);
-    mv.visitCode();
+        Handle trampolineHandle = new Handle(H_INVOKESTATIC, proxyName, TRAMPOLINE_NAME, TRAMPOLINE_DESCRIPTOR, false);
 
-    Handle trampolineHandle =
-        new Handle(H_INVOKESTATIC, proxyName, TRAMPOLINE_NAME, TRAMPOLINE_DESCRIPTOR, false);
+        if (!aheadOfTime && ClassDefining.canLoadProxyByName(hostClass)) {
+            // generate lambda glue to make the raw trampoline look like an invoker table
 
-    if (!aheadOfTime && ClassDefining.canLoadProxyByName(hostClass)) {
-      // generate lambda glue to make the raw trampoline look like an invoker table
+            mv.visitMethodInsn(
+                    INVOKESTATIC,
+                    "java/lang/invoke/MethodHandles",
+                    "lookup",
+                    "()Ljava/lang/invoke/MethodHandles$Lookup;",
+                    false);
 
-      mv.visitMethodInsn(
-          INVOKESTATIC,
-          "java/lang/invoke/MethodHandles",
-          "lookup",
-          "()Ljava/lang/invoke/MethodHandles$Lookup;",
-          false);
+            mv.visitLdcInsn("apply");
+            mv.visitLdcInsn(INDEX_TO_INVOKER_METHOD_TYPE);
+            mv.visitLdcInsn(RAW_INVOKER_METHOD_TYPE);
+            mv.visitLdcInsn(trampolineHandle);
+            mv.visitLdcInsn(INVOKER_METHOD_TYPE);
 
-      mv.visitLdcInsn("apply");
-      mv.visitLdcInsn(INDEX_TO_INVOKER_METHOD_TYPE);
-      mv.visitLdcInsn(RAW_INVOKER_METHOD_TYPE);
-      mv.visitLdcInsn(trampolineHandle);
-      mv.visitLdcInsn(INVOKER_METHOD_TYPE);
+            mv.visitMethodInsn(
+                    INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory", METAFACTORY_DESCRIPTOR, false);
 
-      mv.visitMethodInsn(
-          INVOKESTATIC,
-          "java/lang/invoke/LambdaMetafactory",
-          "metafactory",
-          METAFACTORY_DESCRIPTOR,
-          false);
+            mv.visitMethodInsn(
+                    INVOKEVIRTUAL,
+                    "java/lang/invoke/CallSite",
+                    "getTarget",
+                    "()Ljava/lang/invoke/MethodHandle;",
+                    false);
 
-      mv.visitMethodInsn(
-          INVOKEVIRTUAL,
-          "java/lang/invoke/CallSite",
-          "getTarget",
-          "()Ljava/lang/invoke/MethodHandle;",
-          false);
+        } else {
+            // Store the raw trampoline when dynamic lambda linkage is unavailable or explicitly avoided.
+            mv.visitLdcInsn(trampolineHandle);
+        }
 
-    } else {
-      // Store the raw trampoline when dynamic lambda linkage is unavailable or explicitly avoided.
-      mv.visitLdcInsn(trampolineHandle);
+        mv.visitFieldInsn(PUTSTATIC, proxyName, INVOKERS_NAME, INVOKERS_DESCRIPTOR);
+
+        mv.visitInsn(RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
     }
 
-    mv.visitFieldInsn(PUTSTATIC, proxyName, INVOKERS_NAME, INVOKERS_DESCRIPTOR);
+    /** Generate enhanced constructor that takes a handler array along with the expected arguments. */
+    private void enhanceConstructor(ClassWriter cw, Constructor<?> constructor) {
+        String descriptor = Type.getConstructorDescriptor(constructor);
+        String enhancedDescriptor = '(' + HANDLERS_DESCRIPTOR + descriptor.substring(1);
 
-    mv.visitInsn(RETURN);
-    mv.visitMaxs(0, 0);
-    mv.visitEnd();
-  }
+        MethodVisitor mv = cw.visitMethod(PUBLIC, "<init>", enhancedDescriptor, null, exceptionNames(constructor));
 
-  /** Generate enhanced constructor that takes a handler array along with the expected arguments. */
-  private void enhanceConstructor(ClassWriter cw, Constructor<?> constructor) {
-    String descriptor = Type.getConstructorDescriptor(constructor);
-    String enhancedDescriptor = '(' + HANDLERS_DESCRIPTOR + descriptor.substring(1);
+        mv.visitCode();
 
-    MethodVisitor mv =
-        cw.visitMethod(PUBLIC, "<init>", enhancedDescriptor, null, exceptionNames(constructor));
+        mv.visitVarInsn(ALOAD, 0);
+        mv.visitInsn(DUP);
+        mv.visitVarInsn(ALOAD, 1);
+        // store handlers before invoking the superclass constructor (JVM allows this)
+        mv.visitFieldInsn(PUTFIELD, proxyName, HANDLERS_NAME, HANDLERS_DESCRIPTOR);
 
-    mv.visitCode();
+        int slot = 2;
+        for (Class<?> parameterType : constructor.getParameterTypes()) {
+            slot += loadArgument(mv, parameterType, slot);
+        }
 
-    mv.visitVarInsn(ALOAD, 0);
-    mv.visitInsn(DUP);
-    mv.visitVarInsn(ALOAD, 1);
-    // store handlers before invoking the superclass constructor (JVM allows this)
-    mv.visitFieldInsn(PUTFIELD, proxyName, HANDLERS_NAME, HANDLERS_DESCRIPTOR);
+        mv.visitMethodInsn(INVOKESPECIAL, hostName, "<init>", descriptor, false);
 
-    int slot = 2;
-    for (Class<?> parameterType : constructor.getParameterTypes()) {
-      slot += loadArgument(mv, parameterType, slot);
+        mv.visitInsn(RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
     }
 
-    mv.visitMethodInsn(INVOKESPECIAL, hostName, "<init>", descriptor, false);
+    /** Generate enhanced method that calls the handler with the same index. */
+    private void enhanceMethod(ClassWriter cw, Method method, int methodIndex) {
+        MethodVisitor mv = cw.visitMethod(
+                FINAL | (method.getModifiers() & ~(ABSTRACT | NATIVE | SYNCHRONIZED)),
+                method.getName(),
+                Type.getMethodDescriptor(method),
+                null,
+                exceptionNames(method));
 
-    mv.visitInsn(RETURN);
-    mv.visitMaxs(0, 0);
-    mv.visitEnd();
-  }
+        mv.visitVarInsn(ALOAD, 0);
+        mv.visitInsn(DUP);
+        mv.visitFieldInsn(GETFIELD, proxyName, HANDLERS_NAME, HANDLERS_DESCRIPTOR);
+        pushInteger(mv, methodIndex);
+        mv.visitInsn(AALOAD);
+        mv.visitInsn(SWAP);
+        // we don't use the method argument in InterceptorStackCallback.invoke, so can use null here
+        mv.visitInsn(ACONST_NULL);
+        packArguments(mv, method.getParameterTypes());
 
-  /** Generate enhanced method that calls the handler with the same index. */
-  private void enhanceMethod(ClassWriter cw, Method method, int methodIndex) {
-    MethodVisitor mv =
-        cw.visitMethod(
-            FINAL | (method.getModifiers() & ~(ABSTRACT | NATIVE | SYNCHRONIZED)),
-            method.getName(),
-            Type.getMethodDescriptor(method),
-            null,
-            exceptionNames(method));
+        mv.visitMethodInsn(INVOKEINTERFACE, HANDLER_TYPE, "invoke", CALLBACK_DESCRIPTOR, true);
 
-    mv.visitVarInsn(ALOAD, 0);
-    mv.visitInsn(DUP);
-    mv.visitFieldInsn(GETFIELD, proxyName, HANDLERS_NAME, HANDLERS_DESCRIPTOR);
-    pushInteger(mv, methodIndex);
-    mv.visitInsn(AALOAD);
-    mv.visitInsn(SWAP);
-    // we don't use the method argument in InterceptorStackCallback.invoke, so can use null here
-    mv.visitInsn(ACONST_NULL);
-    packArguments(mv, method.getParameterTypes());
+        Class<?> returnType = method.getReturnType();
+        if (returnType == void.class) {
+            mv.visitInsn(RETURN);
+        } else if (returnType.isPrimitive()) {
+            Type primitiveType = Type.getType(returnType);
+            unbox(mv, primitiveType);
+            mv.visitInsn(primitiveType.getOpcode(IRETURN));
+        } else {
+            mv.visitTypeInsn(CHECKCAST, Type.getInternalName(returnType));
+            mv.visitInsn(ARETURN);
+        }
 
-    mv.visitMethodInsn(INVOKEINTERFACE, HANDLER_TYPE, "invoke", CALLBACK_DESCRIPTOR, true);
-
-    Class<?> returnType = method.getReturnType();
-    if (returnType == void.class) {
-      mv.visitInsn(RETURN);
-    } else if (returnType.isPrimitive()) {
-      Type primitiveType = Type.getType(returnType);
-      unbox(mv, primitiveType);
-      mv.visitInsn(primitiveType.getOpcode(IRETURN));
-    } else {
-      mv.visitTypeInsn(CHECKCAST, Type.getInternalName(returnType));
-      mv.visitInsn(ARETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
     }
 
-    mv.visitMaxs(0, 0);
-    mv.visitEnd();
-  }
+    @Override
+    protected void generateConstructorInvoker(MethodVisitor mv, Constructor<?> constructor) {
+        String descriptor = Type.getConstructorDescriptor(constructor);
+        String enhancedDescriptor = '(' + HANDLERS_DESCRIPTOR + descriptor.substring(1);
 
-  @Override
-  protected void generateConstructorInvoker(MethodVisitor mv, Constructor<?> constructor) {
-    String descriptor = Type.getConstructorDescriptor(constructor);
-    String enhancedDescriptor = '(' + HANDLERS_DESCRIPTOR + descriptor.substring(1);
+        mv.visitTypeInsn(NEW, proxyName);
+        mv.visitInsn(DUP);
 
-    mv.visitTypeInsn(NEW, proxyName);
-    mv.visitInsn(DUP);
+        mv.visitVarInsn(ALOAD, 1);
+        mv.visitTypeInsn(CHECKCAST, HANDLER_ARRAY_TYPE);
+        unpackArguments(mv, constructor.getParameterTypes());
 
-    mv.visitVarInsn(ALOAD, 1);
-    mv.visitTypeInsn(CHECKCAST, HANDLER_ARRAY_TYPE);
-    unpackArguments(mv, constructor.getParameterTypes());
-
-    mv.visitMethodInsn(INVOKESPECIAL, proxyName, "<init>", enhancedDescriptor, false);
-  }
-
-  @Override
-  protected void generateMethodInvoker(MethodVisitor mv, Method method) {
-    Method target = bridgeDelegates.getOrDefault(method, method);
-
-    // if this was a bridge method and we know the target then replace superclass delegation
-    // with virtual dispatch to avoid skipping other interceptors overriding the target method
-    int invokeOpcode = target != method ? INVOKEVIRTUAL : INVOKESPECIAL;
-
-    mv.visitVarInsn(ALOAD, 1);
-    mv.visitTypeInsn(CHECKCAST, checkcastToProxy);
-    unpackArguments(mv, target.getParameterTypes());
-
-    mv.visitMethodInsn(
-        invokeOpcode, hostName, target.getName(), Type.getMethodDescriptor(target), false);
-
-    Class<?> returnType = target.getReturnType();
-    if (returnType == void.class) {
-      mv.visitInsn(ACONST_NULL);
-    } else if (returnType.isPrimitive()) {
-      box(mv, Type.getType(returnType));
-    }
-  }
-
-  /** Override the original bridge method and replace it with virtual dispatch to the target. */
-  private void generateVirtualBridge(ClassWriter cw, Method bridge, Method target) {
-    MethodVisitor mv =
-        cw.visitMethod(
-            FINAL | (bridge.getModifiers() & ~(ABSTRACT | NATIVE | SYNCHRONIZED)),
-            bridge.getName(),
-            Type.getMethodDescriptor(bridge),
-            null,
-            exceptionNames(bridge));
-
-    mv.visitVarInsn(ALOAD, 0);
-    mv.visitTypeInsn(CHECKCAST, checkcastToProxy);
-
-    Class<?>[] bridgeParameterTypes = bridge.getParameterTypes();
-    Class<?>[] targetParameterTypes = target.getParameterTypes();
-
-    int slot = 1;
-    for (int i = 0, len = targetParameterTypes.length; i < len; i++) {
-      Class<?> parameterType = targetParameterTypes[i];
-      slot += loadArgument(mv, parameterType, slot);
-      if (parameterType != bridgeParameterTypes[i]) {
-        // cast incoming argument to the specific type expected by target
-        mv.visitTypeInsn(CHECKCAST, Type.getInternalName(parameterType));
-      }
+        mv.visitMethodInsn(INVOKESPECIAL, proxyName, "<init>", enhancedDescriptor, false);
     }
 
-    mv.visitMethodInsn(
-        INVOKEVIRTUAL, hostName, target.getName(), Type.getMethodDescriptor(target), false);
+    @Override
+    protected void generateMethodInvoker(MethodVisitor mv, Method method) {
+        Method target = bridgeDelegates.getOrDefault(method, method);
 
-    Type returnType = Type.getType(bridge.getReturnType());
-    if (target.getReturnType() != bridge.getReturnType()) {
-      // cast return value to the specific type expected by bridge
-      mv.visitTypeInsn(CHECKCAST, returnType.getInternalName());
+        // if this was a bridge method and we know the target then replace superclass delegation
+        // with virtual dispatch to avoid skipping other interceptors overriding the target method
+        int invokeOpcode = target != method ? INVOKEVIRTUAL : INVOKESPECIAL;
+
+        mv.visitVarInsn(ALOAD, 1);
+        mv.visitTypeInsn(CHECKCAST, checkcastToProxy);
+        unpackArguments(mv, target.getParameterTypes());
+
+        mv.visitMethodInsn(invokeOpcode, hostName, target.getName(), Type.getMethodDescriptor(target), false);
+
+        Class<?> returnType = target.getReturnType();
+        if (returnType == void.class) {
+            mv.visitInsn(ACONST_NULL);
+        } else if (returnType.isPrimitive()) {
+            box(mv, Type.getType(returnType));
+        }
     }
-    mv.visitInsn(returnType.getOpcode(IRETURN));
 
-    mv.visitMaxs(0, 0);
-    mv.visitEnd();
-  }
+    /** Override the original bridge method and replace it with virtual dispatch to the target. */
+    private void generateVirtualBridge(ClassWriter cw, Method bridge, Method target) {
+        MethodVisitor mv = cw.visitMethod(
+                FINAL | (bridge.getModifiers() & ~(ABSTRACT | NATIVE | SYNCHRONIZED)),
+                bridge.getName(),
+                Type.getMethodDescriptor(bridge),
+                null,
+                exceptionNames(bridge));
 
-  @Override
-  protected MethodHandle lookupInvokerTable(Class<?> glueClass) throws Throwable {
-    if (aheadOfTime) {
-      // Reading the static invoker field would initialize the application superclass during the
-      // image build. Unreflecting the trampoline leaves all application initialization at runtime.
-      Method trampoline = glueClass.getDeclaredMethod(
-          TRAMPOLINE_NAME, int.class, Object.class, Object[].class);
-      trampoline.setAccessible(true);
-      return MethodHandles.lookup().unreflect(trampoline);
+        mv.visitVarInsn(ALOAD, 0);
+        mv.visitTypeInsn(CHECKCAST, checkcastToProxy);
+
+        Class<?>[] bridgeParameterTypes = bridge.getParameterTypes();
+        Class<?>[] targetParameterTypes = target.getParameterTypes();
+
+        int slot = 1;
+        for (int i = 0, len = targetParameterTypes.length; i < len; i++) {
+            Class<?> parameterType = targetParameterTypes[i];
+            slot += loadArgument(mv, parameterType, slot);
+            if (parameterType != bridgeParameterTypes[i]) {
+                // cast incoming argument to the specific type expected by target
+                mv.visitTypeInsn(CHECKCAST, Type.getInternalName(parameterType));
+            }
+        }
+
+        mv.visitMethodInsn(INVOKEVIRTUAL, hostName, target.getName(), Type.getMethodDescriptor(target), false);
+
+        Type returnType = Type.getType(bridge.getReturnType());
+        if (target.getReturnType() != bridge.getReturnType()) {
+            // cast return value to the specific type expected by bridge
+            mv.visitTypeInsn(CHECKCAST, returnType.getInternalName());
+        }
+        mv.visitInsn(returnType.getOpcode(IRETURN));
+
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
     }
-    return (MethodHandle) glueClass.getField(INVOKERS_NAME).get(null);
-  }
 
-  /** Returns internal names of exceptions declared by the given constructor/method. */
-  private static String[] exceptionNames(Executable member) {
-    Class<?>[] exceptionClasses = member.getExceptionTypes();
-    String[] exceptionNames = new String[exceptionClasses.length];
-    Arrays.setAll(exceptionNames, i -> Type.getInternalName(exceptionClasses[i]));
-    return exceptionNames;
-  }
+    @Override
+    protected MethodHandle lookupInvokerTable(Class<?> glueClass) throws Throwable {
+        if (aheadOfTime) {
+            // Reading the static invoker field would initialize the application superclass during the
+            // image build. Unreflecting the trampoline leaves all application initialization at runtime.
+            Method trampoline = glueClass.getDeclaredMethod(TRAMPOLINE_NAME, int.class, Object.class, Object[].class);
+            trampoline.setAccessible(true);
+            return MethodHandles.lookup().unreflect(trampoline);
+        }
+        return (MethodHandle) glueClass.getField(INVOKERS_NAME).get(null);
+    }
+
+    /** Returns internal names of exceptions declared by the given constructor/method. */
+    private static String[] exceptionNames(Executable member) {
+        Class<?>[] exceptionClasses = member.getExceptionTypes();
+        String[] exceptionNames = new String[exceptionClasses.length];
+        Arrays.setAll(exceptionNames, i -> Type.getInternalName(exceptionClasses[i]));
+        return exceptionNames;
+    }
 }

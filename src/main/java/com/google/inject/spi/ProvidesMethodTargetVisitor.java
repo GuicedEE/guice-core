@@ -31,8 +31,8 @@ import com.google.inject.Provides;
  */
 public interface ProvidesMethodTargetVisitor<T, V> extends BindingTargetVisitor<T, V> {
 
-  /**
-   * Visits an {@link ProvidesMethodBinding} created with an {@literal @}{@link Provides} method.
-   */
-  V visit(ProvidesMethodBinding<? extends T> providesMethodBinding);
+    /**
+     * Visits an {@link ProvidesMethodBinding} created with an {@literal @}{@link Provides} method.
+     */
+    V visit(ProvidesMethodBinding<? extends T> providesMethodBinding);
 }

@@ -37,45 +37,45 @@ import java.lang.annotation.Annotation;
  * @since 2.0
  */
 public final class ScopeBinding implements Element {
-  private final Object source;
-  private final Class<? extends Annotation> annotationType;
-  private final Scope scope;
+    private final Object source;
+    private final Class<? extends Annotation> annotationType;
+    private final Scope scope;
 
-  ScopeBinding(Object source, Class<? extends Annotation> annotationType, Scope scope) {
-    this.source = checkNotNull(source, "source");
-    this.annotationType = checkNotNull(annotationType, "annotationType");
-    this.scope = checkNotNull(scope, "scope");
-  }
+    ScopeBinding(Object source, Class<? extends Annotation> annotationType, Scope scope) {
+        this.source = checkNotNull(source, "source");
+        this.annotationType = checkNotNull(annotationType, "annotationType");
+        this.scope = checkNotNull(scope, "scope");
+    }
 
-  @Override
-  public Object getSource() {
-    return source;
-  }
+    @Override
+    public Object getSource() {
+        return source;
+    }
 
-  public Class<? extends Annotation> getAnnotationType() {
-    return annotationType;
-  }
+    public Class<? extends Annotation> getAnnotationType() {
+        return annotationType;
+    }
 
-  public Scope getScope() {
-    return scope;
-  }
+    public Scope getScope() {
+        return scope;
+    }
 
-  @Override
-  public <T> T acceptVisitor(ElementVisitor<T> visitor) {
-    return visitor.visit(this);
-  }
+    @Override
+    public <T> T acceptVisitor(ElementVisitor<T> visitor) {
+        return visitor.visit(this);
+    }
 
-  @Override
-  public void applyTo(Binder binder) {
-    binder.withSource(getSource()).bindScope(annotationType, scope);
-  }
+    @Override
+    public void applyTo(Binder binder) {
+        binder.withSource(getSource()).bindScope(annotationType, scope);
+    }
 
-  @Override
-  public String toString() {
-    return MoreObjects.toStringHelper(ScopeBinding.class)
-        .add("annotationType", annotationType)
-        .add("scope", scope)
-        .add("source", Errors.convert(source))
-        .toString();
-  }
+    @Override
+    public String toString() {
+        return MoreObjects.toStringHelper(ScopeBinding.class)
+                .add("annotationType", annotationType)
+                .add("scope", scope)
+                .add("source", Errors.convert(source))
+                .toString();
+    }
 }

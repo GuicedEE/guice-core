@@ -25,14 +25,13 @@ import com.google.inject.spi.Dependency;
  */
 interface InternalFactory<T> {
 
-  /**
-   * Creates an object to be injected.
-   *
-   * @param context of this injection
-   * @param linked true if getting as a result of a linked binding
-   * @throws InternalProvisionException if a value cannot be provided
-   * @return instance that was created
-   */
-  T get(InternalContext context, Dependency<?> dependency, boolean linked)
-      throws InternalProvisionException;
+    /**
+     * Creates an object to be injected.
+     *
+     * @param context of this injection
+     * @param linked true if getting as a result of a linked binding
+     * @throws InternalProvisionException if a value cannot be provided
+     * @return instance that was created
+     */
+    T get(InternalContext context, Dependency<?> dependency, boolean linked) throws InternalProvisionException;
 }

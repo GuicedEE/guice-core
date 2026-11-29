@@ -33,30 +33,30 @@ import java.util.List;
  * @author jessewilson@google.com (Jesse Wilson)
  */
 final class DeferredLookups implements Lookups {
-  private final InjectorImpl injector;
-  private final List<Element> lookups = Lists.newArrayList();
+    private final InjectorImpl injector;
+    private final List<Element> lookups = Lists.newArrayList();
 
-  DeferredLookups(InjectorImpl injector) {
-    this.injector = injector;
-  }
+    DeferredLookups(InjectorImpl injector) {
+        this.injector = injector;
+    }
 
-  /** Initialize the specified lookups, either immediately or when the injector is created. */
-  void initialize(Errors errors) {
-    injector.lookups = injector;
-    new LookupProcessor(errors).process(injector, lookups);
-  }
+    /** Initialize the specified lookups, either immediately or when the injector is created. */
+    void initialize(Errors errors) {
+        injector.lookups = injector;
+        new LookupProcessor(errors).process(injector, lookups);
+    }
 
-  @Override
-  public <T> Provider<T> getProvider(Key<T> key) {
-    ProviderLookup<T> lookup = new ProviderLookup<>(key, key);
-    lookups.add(lookup);
-    return lookup.getProvider();
-  }
+    @Override
+    public <T> Provider<T> getProvider(Key<T> key) {
+        ProviderLookup<T> lookup = new ProviderLookup<>(key, key);
+        lookups.add(lookup);
+        return lookup.getProvider();
+    }
 
-  @Override
-  public <T> MembersInjector<T> getMembersInjector(TypeLiteral<T> type) {
-    MembersInjectorLookup<T> lookup = new MembersInjectorLookup<>(type, type);
-    lookups.add(lookup);
-    return lookup.getMembersInjector();
-  }
+    @Override
+    public <T> MembersInjector<T> getMembersInjector(TypeLiteral<T> type) {
+        MembersInjectorLookup<T> lookup = new MembersInjectorLookup<>(type, type);
+        lookups.add(lookup);
+        return lookup.getMembersInjector();
+    }
 }

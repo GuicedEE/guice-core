@@ -29,7 +29,7 @@ import com.google.inject.TypeLiteral;
  */
 interface Lookups {
 
-  <T> Provider<T> getProvider(Key<T> key);
+    <T> Provider<T> getProvider(Key<T> key);
 
-  <T> MembersInjector<T> getMembersInjector(TypeLiteral<T> type);
+    <T> MembersInjector<T> getMembersInjector(TypeLiteral<T> type);
 }

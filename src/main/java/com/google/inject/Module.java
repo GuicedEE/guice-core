@@ -30,14 +30,14 @@ package com.google.inject;
  */
 public interface Module {
 
-  /**
-   * Contributes bindings and other configurations for this module to {@code binder}.
-   *
-   * <p><strong>Do not invoke this method directly</strong> to install submodules. Instead use
-   * {@link Binder#install(Module)}, which ensures that {@link Provides provider methods} are
-   * discovered.
-   *
-   * @param binder the binder to contribute bindings to
-   */
-  void configure(Binder binder);
+    /**
+     * Contributes bindings and other configurations for this module to {@code binder}.
+     *
+     * <p><strong>Do not invoke this method directly</strong> to install submodules. Instead use
+     * {@link Binder#install(Module)}, which ensures that {@link Provides provider methods} are
+     * discovered.
+     *
+     * @param binder the binder to contribute bindings to
+     */
+    void configure(Binder binder);
 }

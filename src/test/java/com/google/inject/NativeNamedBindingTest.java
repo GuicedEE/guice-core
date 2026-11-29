@@ -30,9 +30,9 @@ class NativeNamedBindingTest {
             assertNotNull(resource);
             var metadata = new String(resource.readAllBytes(), StandardCharsets.UTF_8);
             var entry = """
-                    {"type": "com.google.inject.name.Named",
-                     "methods": [{"name": "value", "parameterTypes": []}]}
-                    """;
+                {"type": "com.google.inject.name.Named",
+                 "methods": [{"name": "value", "parameterTypes": []}]}
+                """;
             assertTrue(metadata.replaceAll("\\s+", "").contains(entry.replaceAll("\\s+", "")));
         }
     }

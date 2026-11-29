@@ -39,138 +39,135 @@ import java.util.Set;
 @CheckReturnValue
 public final class Providers {
 
-  private Providers() {}
+    private Providers() {}
 
-  /**
-   * Returns a provider which always provides {@code instance}. This should not be necessary to use
-   * in your application, but is helpful for several types of unit tests.
-   *
-   * @param instance the instance that should always be provided. This is also permitted to be null,
-   *     to enable aggressive testing, although in real life a Guice-supplied Provider will never
-   *     return null.
-   */
-  public static <T> Provider<T> of(final T instance) {
-    return new ConstantProvider<T>(instance);
-  }
-
-  private static final class ConstantProvider<T> implements Provider<T> {
-    private final T instance;
-
-    private ConstantProvider(T instance) {
-      this.instance = instance;
+    /**
+     * Returns a provider which always provides {@code instance}. This should not be necessary to use
+     * in your application, but is helpful for several types of unit tests.
+     *
+     * @param instance the instance that should always be provided. This is also permitted to be null,
+     *     to enable aggressive testing, although in real life a Guice-supplied Provider will never
+     *     return null.
+     */
+    public static <T> Provider<T> of(final T instance) {
+        return new ConstantProvider<T>(instance);
     }
 
-    @Override
-    public T get() {
-      return instance;
+    private static final class ConstantProvider<T> implements Provider<T> {
+        private final T instance;
+
+        private ConstantProvider(T instance) {
+            this.instance = instance;
+        }
+
+        @Override
+        public T get() {
+            return instance;
+        }
+
+        @Override
+        public String toString() {
+            return "of(" + instance + ")";
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            return (obj instanceof ConstantProvider) && Objects.equal(instance, ((ConstantProvider<?>) obj).instance);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hashCode(instance);
+        }
     }
 
-    @Override
-    public String toString() {
-      return "of(" + instance + ")";
+    /**
+     * Returns itself. This exists primarily to avoid ambiguous method reference compile errors when
+     * calling guicify with a Guice provider.
+     *
+     * @since 6.0
+     * @deprecated Marked as deprecated as a hint to users that calling this is unnecessary, because
+     *     the provider is already a guice Provider.
+     */
+    @Deprecated
+    public static <T> Provider<T> guicify(Provider<T> provider) {
+        return provider;
     }
 
-    @Override
-    public boolean equals(Object obj) {
-      return (obj instanceof ConstantProvider)
-          && Objects.equal(instance, ((ConstantProvider<?>) obj).instance);
+    /**
+     * Returns a Guice-friendly {@code com.google.inject.Provider} for the given {@code
+     * Provider}. The converse method is unnecessary, since Guice providers directly
+     * implement the Provider interface.
+     *
+     * @since 6.0
+     */
+    public static <T> Provider<T> guicify(jakarta.inject.Provider<T> provider) {
+        if (provider instanceof Provider) {
+            return (Provider<T>) provider;
+        }
+
+        var delegate = checkNotNull(provider, "provider");
+
+        // Ensure that we inject all injection points from the delegate provider.
+        Set<InjectionPoint> injectionPoints = InjectionPoint.forInstanceMethodsAndFields(provider.getClass());
+        if (injectionPoints.isEmpty()) {
+            return new GuicifiedJakartaProvider<T>(delegate);
+        } else {
+            ImmutableSet<Dependency<?>> dependencies = injectionPoints.stream()
+                    .flatMap(ip -> ip.getDependencies().stream())
+                    .collect(toImmutableSet());
+            return new GuicifiedJakartaProviderWithDependencies<T>(dependencies, delegate);
+        }
     }
 
-    @Override
-    public int hashCode() {
-      return Objects.hashCode(instance);
-    }
-  }
+    private static class GuicifiedJakartaProvider<T> implements Provider<T> {
+        protected final jakarta.inject.Provider<T> delegate;
 
-  /**
-   * Returns itself. This exists primarily to avoid ambiguous method reference compile errors when
-   * calling guicify with a Guice provider.
-   *
-   * @since 6.0
-   * @deprecated Marked as deprecated as a hint to users that calling this is unnecessary, because
-   *     the provider is already a guice Provider.
-   */
-  @Deprecated
-  public static <T> Provider<T> guicify(Provider<T> provider) {
-    return provider;
-  }
+        private GuicifiedJakartaProvider(jakarta.inject.Provider<T> delegate) {
+            this.delegate = delegate;
+        }
 
-  /**
-   * Returns a Guice-friendly {@code com.google.inject.Provider} for the given {@code
-   * Provider}. The converse method is unnecessary, since Guice providers directly
-   * implement the Provider interface.
-   *
-   * @since 6.0
-   */
-  public static <T> Provider<T> guicify(jakarta.inject.Provider<T> provider) {
-    if (provider instanceof Provider) {
-      return (Provider<T>) provider;
+        @Override
+        public T get() {
+            return delegate.get();
+        }
+
+        @Override
+        public String toString() {
+            return "guicified(" + delegate + ")";
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            return (obj instanceof GuicifiedJakartaProvider)
+                    && Objects.equal(delegate, ((GuicifiedJakartaProvider<?>) obj).delegate);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hashCode(delegate);
+        }
     }
 
-    var delegate = checkNotNull(provider, "provider");
+    private static final class GuicifiedJakartaProviderWithDependencies<T> extends GuicifiedJakartaProvider<T>
+            implements ProviderWithDependencies<T> {
+        private final Set<Dependency<?>> dependencies;
 
-    // Ensure that we inject all injection points from the delegate provider.
-    Set<InjectionPoint> injectionPoints =
-        InjectionPoint.forInstanceMethodsAndFields(provider.getClass());
-    if (injectionPoints.isEmpty()) {
-      return new GuicifiedJakartaProvider<T>(delegate);
-    } else {
-      ImmutableSet<Dependency<?>> dependencies =
-          injectionPoints.stream()
-              .flatMap(ip -> ip.getDependencies().stream())
-              .collect(toImmutableSet());
-      return new GuicifiedJakartaProviderWithDependencies<T>(dependencies, delegate);
+        private GuicifiedJakartaProviderWithDependencies(
+                Set<Dependency<?>> dependencies, jakarta.inject.Provider<T> delegate) {
+            super(delegate);
+            this.dependencies = dependencies;
+        }
+
+        @SuppressWarnings("unused")
+        @Inject
+        void initialize(Injector injector) {
+            injector.injectMembers(delegate);
+        }
+
+        @Override
+        public Set<Dependency<?>> getDependencies() {
+            return dependencies;
+        }
     }
-  }
-
-  private static class GuicifiedJakartaProvider<T> implements Provider<T> {
-    protected final jakarta.inject.Provider<T> delegate;
-
-    private GuicifiedJakartaProvider(jakarta.inject.Provider<T> delegate) {
-      this.delegate = delegate;
-    }
-
-    @Override
-    public T get() {
-      return delegate.get();
-    }
-
-    @Override
-    public String toString() {
-      return "guicified(" + delegate + ")";
-    }
-
-    @Override
-    public boolean equals(Object obj) {
-      return (obj instanceof GuicifiedJakartaProvider)
-          && Objects.equal(delegate, ((GuicifiedJakartaProvider<?>) obj).delegate);
-    }
-
-    @Override
-    public int hashCode() {
-      return Objects.hashCode(delegate);
-    }
-  }
-
-  private static final class GuicifiedJakartaProviderWithDependencies<T>
-      extends GuicifiedJakartaProvider<T> implements ProviderWithDependencies<T> {
-    private final Set<Dependency<?>> dependencies;
-
-    private GuicifiedJakartaProviderWithDependencies(
-        Set<Dependency<?>> dependencies, jakarta.inject.Provider<T> delegate) {
-      super(delegate);
-      this.dependencies = dependencies;
-    }
-
-    @SuppressWarnings("unused")
-    @Inject
-    void initialize(Injector injector) {
-      injector.injectMembers(delegate);
-    }
-
-    @Override
-    public Set<Dependency<?>> getDependencies() {
-      return dependencies;
-    }
-  }
 }

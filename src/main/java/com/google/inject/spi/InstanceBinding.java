@@ -30,14 +30,14 @@ import java.util.Set;
  */
 public interface InstanceBinding<T> extends Binding<T>, HasDependencies {
 
-  /** Returns the user-supplied instance. */
-  T getInstance();
+    /** Returns the user-supplied instance. */
+    T getInstance();
 
-  /**
-   * Returns the field and method injection points of the instance, injected at injector-creation
-   * time only.
-   *
-   * @return a possibly empty set
-   */
-  Set<InjectionPoint> getInjectionPoints();
+    /**
+     * Returns the field and method injection points of the instance, injected at injector-creation
+     * time only.
+     *
+     * @return a possibly empty set
+     */
+    Set<InjectionPoint> getInjectionPoints();
 }

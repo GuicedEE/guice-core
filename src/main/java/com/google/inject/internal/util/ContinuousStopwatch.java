@@ -26,36 +26,35 @@ import java.util.logging.Logger;
  *
  * @author crazybob@google.com (Bob Lee)
  */
-
 public final class ContinuousStopwatch {
-  private static final boolean STARTUP_DIAGNOSTICS = Boolean.getBoolean("guice_startup_diagnostics");
-  private final Logger logger = Logger.getLogger(ContinuousStopwatch.class.getName());
-  private final Stopwatch stopwatch;
+    private static final boolean STARTUP_DIAGNOSTICS = Boolean.getBoolean("guice_startup_diagnostics");
+    private final Logger logger = Logger.getLogger(ContinuousStopwatch.class.getName());
+    private final Stopwatch stopwatch;
 
-  /**
-   * Constructs a ContinuousStopwatch, which will start timing immediately after construction.
-   *
-   * @param stopwatch the internal stopwatch used by ContinuousStopwatch
-   */
-  public ContinuousStopwatch(Stopwatch stopwatch) {
-    this.stopwatch = stopwatch;
-    reset();
-  }
-
-  /** Resets and returns elapsed time in milliseconds. */
-  public long reset() {
-    long elapsedTimeMs = stopwatch.elapsed(MILLISECONDS);
-    stopwatch.reset();
-    stopwatch.start();
-    return elapsedTimeMs;
-  }
-
-  /** Resets and logs elapsed time in milliseconds. */
-  public void resetAndLog(String label) {
-    long elapsed = reset();
-    logger.fine(label + ": " + elapsed + "ms");
-    if (STARTUP_DIAGNOSTICS) {
-      System.err.println("GUICE_PHASE " + label + ": " + elapsed + "ms");
+    /**
+     * Constructs a ContinuousStopwatch, which will start timing immediately after construction.
+     *
+     * @param stopwatch the internal stopwatch used by ContinuousStopwatch
+     */
+    public ContinuousStopwatch(Stopwatch stopwatch) {
+        this.stopwatch = stopwatch;
+        reset();
     }
-  }
+
+    /** Resets and returns elapsed time in milliseconds. */
+    public long reset() {
+        long elapsedTimeMs = stopwatch.elapsed(MILLISECONDS);
+        stopwatch.reset();
+        stopwatch.start();
+        return elapsedTimeMs;
+    }
+
+    /** Resets and logs elapsed time in milliseconds. */
+    public void resetAndLog(String label) {
+        long elapsed = reset();
+        logger.fine(label + ": " + elapsed + "ms");
+        if (STARTUP_DIAGNOSTICS) {
+            System.err.println("GUICE_PHASE " + label + ": " + elapsed + "ms");
+        }
+    }
 }

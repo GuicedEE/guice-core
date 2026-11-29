@@ -31,24 +31,24 @@ import java.util.Collection;
  */
 public class CreationException extends RuntimeException {
 
-  private final ImmutableSet<Message> messages;
+    private final ImmutableSet<Message> messages;
 
-  /** Creates a CreationException containing {@code messages}. */
-  public CreationException(Collection<Message> messages) {
-    this.messages = ImmutableSet.copyOf(messages);
-    checkArgument(!this.messages.isEmpty());
-    initCause(Messages.getOnlyCause(this.messages));
-  }
+    /** Creates a CreationException containing {@code messages}. */
+    public CreationException(Collection<Message> messages) {
+        this.messages = ImmutableSet.copyOf(messages);
+        checkArgument(!this.messages.isEmpty());
+        initCause(Messages.getOnlyCause(this.messages));
+    }
 
-  /** Returns messages for the errors that caused this exception. */
-  public Collection<Message> getErrorMessages() {
-    return messages;
-  }
+    /** Returns messages for the errors that caused this exception. */
+    public Collection<Message> getErrorMessages() {
+        return messages;
+    }
 
-  @Override
-  public String getMessage() {
-    return Messages.formatMessages("Unable to create injector, see the following errors", messages);
-  }
+    @Override
+    public String getMessage() {
+        return Messages.formatMessages("Unable to create injector, see the following errors", messages);
+    }
 
-  private static final long serialVersionUID = 0;
+    private static final long serialVersionUID = 0;
 }

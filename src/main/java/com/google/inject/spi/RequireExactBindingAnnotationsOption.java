@@ -27,24 +27,24 @@ import com.google.inject.Binder;
  * @since 4.0
  */
 public final class RequireExactBindingAnnotationsOption implements Element {
-  private final Object source;
+    private final Object source;
 
-  RequireExactBindingAnnotationsOption(Object source) {
-    this.source = checkNotNull(source, "source");
-  }
+    RequireExactBindingAnnotationsOption(Object source) {
+        this.source = checkNotNull(source, "source");
+    }
 
-  @Override
-  public Object getSource() {
-    return source;
-  }
+    @Override
+    public Object getSource() {
+        return source;
+    }
 
-  @Override
-  public void applyTo(Binder binder) {
-    binder.withSource(getSource()).requireExactBindingAnnotations();
-  }
+    @Override
+    public void applyTo(Binder binder) {
+        binder.withSource(getSource()).requireExactBindingAnnotations();
+    }
 
-  @Override
-  public <T> T acceptVisitor(ElementVisitor<T> visitor) {
-    return visitor.visit(this);
-  }
+    @Override
+    public <T> T acceptVisitor(ElementVisitor<T> visitor) {
+        return visitor.visit(this);
+    }
 }

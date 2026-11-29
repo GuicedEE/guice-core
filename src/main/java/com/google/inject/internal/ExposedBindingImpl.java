@@ -29,47 +29,47 @@ import java.util.Set;
 
 final class ExposedBindingImpl<T> extends BindingImpl<T> implements ExposedBinding<T> {
 
-  private final PrivateElements privateElements;
+    private final PrivateElements privateElements;
 
-  ExposedBindingImpl(
-      InjectorImpl injector,
-      Object source,
-      Key<T> key,
-      InternalFactory<T> factory,
-      PrivateElements privateElements) {
-    super(injector, key, source, factory, Scoping.UNSCOPED);
-    this.privateElements = privateElements;
-  }
+    ExposedBindingImpl(
+            InjectorImpl injector,
+            Object source,
+            Key<T> key,
+            InternalFactory<T> factory,
+            PrivateElements privateElements) {
+        super(injector, key, source, factory, Scoping.UNSCOPED);
+        this.privateElements = privateElements;
+    }
 
-  @Override
-  public <V> V acceptTargetVisitor(BindingTargetVisitor<? super T, V> visitor) {
-    return visitor.visit(this);
-  }
+    @Override
+    public <V> V acceptTargetVisitor(BindingTargetVisitor<? super T, V> visitor) {
+        return visitor.visit(this);
+    }
 
-  @Override
-  public Set<Dependency<?>> getDependencies() {
-    return ImmutableSet.<Dependency<?>>of(Dependency.get(Key.get(Injector.class)));
-  }
+    @Override
+    public Set<Dependency<?>> getDependencies() {
+        return ImmutableSet.<Dependency<?>>of(Dependency.get(Key.get(Injector.class)));
+    }
 
-  @Override
-  public PrivateElements getPrivateElements() {
-    return privateElements;
-  }
+    @Override
+    public PrivateElements getPrivateElements() {
+        return privateElements;
+    }
 
-  @Override
-  public String toString() {
-    return MoreObjects.toStringHelper(ExposedBinding.class)
-        .add("key", getKey())
-        .add("source", getSource())
-        .add("privateElements", privateElements)
-        .toString();
-  }
+    @Override
+    public String toString() {
+        return MoreObjects.toStringHelper(ExposedBinding.class)
+                .add("key", getKey())
+                .add("source", getSource())
+                .add("privateElements", privateElements)
+                .toString();
+    }
 
-  @Override
-  public void applyTo(Binder binder) {
-    throw new UnsupportedOperationException("This element represents a synthetic binding.");
-  }
+    @Override
+    public void applyTo(Binder binder) {
+        throw new UnsupportedOperationException("This element represents a synthetic binding.");
+    }
 
-  // Purposely does not override equals/hashcode, because exposed bindings are only equal to
-  // themselves right now -- that is, there cannot be "duplicate" exposed bindings.
+    // Purposely does not override equals/hashcode, because exposed bindings are only equal to
+    // themselves right now -- that is, there cannot be "duplicate" exposed bindings.
 }

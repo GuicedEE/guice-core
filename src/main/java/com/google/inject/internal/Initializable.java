@@ -23,6 +23,6 @@ package com.google.inject.internal;
  */
 interface Initializable<T> {
 
-  /** Ensures the reference is initialized, then returns it. */
-  T get() throws InternalProvisionException;
+    /** Ensures the reference is initialized, then returns it. */
+    T get() throws InternalProvisionException;
 }

@@ -28,40 +28,40 @@ import com.google.inject.internal.Errors;
  * @since 4.0
  */
 public final class ModuleAnnotatedMethodScannerBinding implements Element {
-  private final Object source;
-  private final ModuleAnnotatedMethodScanner scanner;
+    private final Object source;
+    private final ModuleAnnotatedMethodScanner scanner;
 
-  public ModuleAnnotatedMethodScannerBinding(Object source, ModuleAnnotatedMethodScanner scanner) {
-    this.source = checkNotNull(source, "source");
-    this.scanner = checkNotNull(scanner, "scanner");
-  }
+    public ModuleAnnotatedMethodScannerBinding(Object source, ModuleAnnotatedMethodScanner scanner) {
+        this.source = checkNotNull(source, "source");
+        this.scanner = checkNotNull(scanner, "scanner");
+    }
 
-  @Override
-  public Object getSource() {
-    return source;
-  }
+    @Override
+    public Object getSource() {
+        return source;
+    }
 
-  public ModuleAnnotatedMethodScanner getScanner() {
-    return scanner;
-  }
+    public ModuleAnnotatedMethodScanner getScanner() {
+        return scanner;
+    }
 
-  @Override
-  public <T> T acceptVisitor(ElementVisitor<T> visitor) {
-    return visitor.visit(this);
-  }
+    @Override
+    public <T> T acceptVisitor(ElementVisitor<T> visitor) {
+        return visitor.visit(this);
+    }
 
-  @Override
-  public void applyTo(Binder binder) {
-    binder.withSource(getSource()).scanModulesForAnnotatedMethods(scanner);
-  }
+    @Override
+    public void applyTo(Binder binder) {
+        binder.withSource(getSource()).scanModulesForAnnotatedMethods(scanner);
+    }
 
-  @Override
-  public String toString() {
-    return scanner
-        + " which scans for "
-        + scanner.annotationClasses()
-        + " (bound at "
-        + Errors.convert(source)
-        + ")";
-  }
+    @Override
+    public String toString() {
+        return scanner
+                + " which scans for "
+                + scanner.annotationClasses()
+                + " (bound at "
+                + Errors.convert(source)
+                + ")";
+    }
 }

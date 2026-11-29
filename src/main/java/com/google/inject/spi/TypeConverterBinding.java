@@ -36,48 +36,43 @@ import com.google.inject.matcher.Matcher;
  * @since 2.0
  */
 public final class TypeConverterBinding implements Element {
-  private final Object source;
-  private final Matcher<? super TypeLiteral<?>> typeMatcher;
-  private final TypeConverter typeConverter;
+    private final Object source;
+    private final Matcher<? super TypeLiteral<?>> typeMatcher;
+    private final TypeConverter typeConverter;
 
-  /** @since 3.0 */
-  public TypeConverterBinding(
-      Object source, Matcher<? super TypeLiteral<?>> typeMatcher, TypeConverter typeConverter) {
-    this.source = checkNotNull(source, "source");
-    this.typeMatcher = checkNotNull(typeMatcher, "typeMatcher");
-    this.typeConverter = checkNotNull(typeConverter, "typeConverter");
-  }
+    /** @since 3.0 */
+    public TypeConverterBinding(
+            Object source, Matcher<? super TypeLiteral<?>> typeMatcher, TypeConverter typeConverter) {
+        this.source = checkNotNull(source, "source");
+        this.typeMatcher = checkNotNull(typeMatcher, "typeMatcher");
+        this.typeConverter = checkNotNull(typeConverter, "typeConverter");
+    }
 
-  @Override
-  public Object getSource() {
-    return source;
-  }
+    @Override
+    public Object getSource() {
+        return source;
+    }
 
-  public Matcher<? super TypeLiteral<?>> getTypeMatcher() {
-    return typeMatcher;
-  }
+    public Matcher<? super TypeLiteral<?>> getTypeMatcher() {
+        return typeMatcher;
+    }
 
-  public TypeConverter getTypeConverter() {
-    return typeConverter;
-  }
+    public TypeConverter getTypeConverter() {
+        return typeConverter;
+    }
 
-  @Override
-  public <T> T acceptVisitor(ElementVisitor<T> visitor) {
-    return visitor.visit(this);
-  }
+    @Override
+    public <T> T acceptVisitor(ElementVisitor<T> visitor) {
+        return visitor.visit(this);
+    }
 
-  @Override
-  public void applyTo(Binder binder) {
-    binder.withSource(getSource()).convertToTypes(typeMatcher, typeConverter);
-  }
+    @Override
+    public void applyTo(Binder binder) {
+        binder.withSource(getSource()).convertToTypes(typeMatcher, typeConverter);
+    }
 
-  @Override
-  public String toString() {
-    return typeConverter
-        + " which matches "
-        + typeMatcher
-        + " (bound at "
-        + Errors.convert(source)
-        + ")";
-  }
+    @Override
+    public String toString() {
+        return typeConverter + " which matches " + typeMatcher + " (bound at " + Errors.convert(source) + ")";
+    }
 }

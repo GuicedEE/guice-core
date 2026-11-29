@@ -25,35 +25,34 @@ import com.google.inject.spi.PrivateElements;
  * injector.
  */
 final class ExposedKeyFactory<T> implements InternalFactory<T>, CreationListener {
-  private final Key<T> key;
-  private final PrivateElements privateElements;
-  private BindingImpl<T> delegate;
+    private final Key<T> key;
+    private final PrivateElements privateElements;
+    private BindingImpl<T> delegate;
 
-  ExposedKeyFactory(Key<T> key, PrivateElements privateElements) {
-    this.key = key;
-    this.privateElements = privateElements;
-  }
-
-  @Override
-  public void notify(Errors errors) {
-    InjectorImpl privateInjector = (InjectorImpl) privateElements.getInjector();
-    BindingImpl<T> explicitBinding = privateInjector.getBindingData().getExplicitBinding(key);
-
-    // validate that the child injector has its own factory. If the getInternalFactory() returns
-    // this, then that child injector doesn't have a factory (and getExplicitBinding has returned
-    // its parent's binding instead
-    if (explicitBinding.getInternalFactory() == this) {
-      errors.withSource(explicitBinding.getSource()).exposedButNotBound(key);
-      return;
+    ExposedKeyFactory(Key<T> key, PrivateElements privateElements) {
+        this.key = key;
+        this.privateElements = privateElements;
     }
 
-    this.delegate = explicitBinding;
-  }
+    @Override
+    public void notify(Errors errors) {
+        InjectorImpl privateInjector = (InjectorImpl) privateElements.getInjector();
+        BindingImpl<T> explicitBinding = privateInjector.getBindingData().getExplicitBinding(key);
 
-  @Override
-  public T get(InternalContext context, Dependency<?> dependency, boolean linked)
-      throws InternalProvisionException {
-    // TODO(lukes): add a source to the thrown exception?
-    return delegate.getInternalFactory().get(context, dependency, linked);
-  }
+        // validate that the child injector has its own factory. If the getInternalFactory() returns
+        // this, then that child injector doesn't have a factory (and getExplicitBinding has returned
+        // its parent's binding instead
+        if (explicitBinding.getInternalFactory() == this) {
+            errors.withSource(explicitBinding.getSource()).exposedButNotBound(key);
+            return;
+        }
+
+        this.delegate = explicitBinding;
+    }
+
+    @Override
+    public T get(InternalContext context, Dependency<?> dependency, boolean linked) throws InternalProvisionException {
+        // TODO(lukes): add a source to the thrown exception?
+        return delegate.getInternalFactory().get(context, dependency, linked);
+    }
 }

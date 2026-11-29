@@ -19,6 +19,6 @@ package com.google.inject.internal;
 /** Something that is notified upon creation. */
 interface CreationListener {
 
-  /** Notifies that creation should happen. */
-  void notify(Errors errors);
+    /** Notifies that creation should happen. */
+    void notify(Errors errors);
 }

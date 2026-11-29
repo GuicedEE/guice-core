@@ -28,32 +28,32 @@ import java.util.logging.Logger;
  */
 final class LookupClassDefiner implements ClassDefiner {
 
-  private static final Logger logger = Logger.getLogger(LookupClassDefiner.class.getName());
+    private static final Logger logger = Logger.getLogger(LookupClassDefiner.class.getName());
 
-  private static final ClassDefiner LOOKUP_DEFINER;
+    private static final ClassDefiner LOOKUP_DEFINER;
 
-  static {
-    LOOKUP_DEFINER = tryPrivileged(NamedClassDefiner::new, "Cannot bind Lookup-based ClassDefiner");
-  }
-
-  public static boolean isAccessible() {
-    return LOOKUP_DEFINER != null;
-  }
-
-  @Override
-  public Class<?> define(Class<?> hostClass, byte[] bytecode) throws Exception {
-    if (LOOKUP_DEFINER == null) {
-      throw new IllegalStateException("Lookup-based ClassDefiner could not be initialized");
+    static {
+        LOOKUP_DEFINER = tryPrivileged(NamedClassDefiner::new, "Cannot bind Lookup-based ClassDefiner");
     }
-    return LOOKUP_DEFINER.define(hostClass, bytecode);
-  }
 
-  static <T> T tryPrivileged(PrivilegedExceptionAction<T> action, String errorMessage) {
-    try {
-      return AccessController.doPrivileged(action);
-    } catch (Throwable e) {
-      logger.log(Level.FINE, errorMessage, e);
-      return null;
+    public static boolean isAccessible() {
+        return LOOKUP_DEFINER != null;
     }
-  }
+
+    @Override
+    public Class<?> define(Class<?> hostClass, byte[] bytecode) throws Exception {
+        if (LOOKUP_DEFINER == null) {
+            throw new IllegalStateException("Lookup-based ClassDefiner could not be initialized");
+        }
+        return LOOKUP_DEFINER.define(hostClass, bytecode);
+    }
+
+    static <T> T tryPrivileged(PrivilegedExceptionAction<T> action, String errorMessage) {
+        try {
+            return AccessController.doPrivileged(action);
+        } catch (Throwable e) {
+            logger.log(Level.FINE, errorMessage, e);
+            return null;
+        }
+    }
 }

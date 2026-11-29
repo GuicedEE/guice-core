@@ -26,18 +26,18 @@ import com.google.inject.spi.InterceptorBinding;
  */
 final class InterceptorBindingProcessor extends AbstractProcessor {
 
-  InterceptorBindingProcessor(Errors errors) {
-    super(errors);
-  }
-
-  @Override
-  public Boolean visit(InterceptorBinding command) {
-    if (InternalFlags.isBytecodeGenEnabled()) {
-      injector.getBindingData().addInterceptorBinding(command);
-    } else {
-      errors.aopDisabled(command);
+    InterceptorBindingProcessor(Errors errors) {
+        super(errors);
     }
 
-    return true;
-  }
+    @Override
+    public Boolean visit(InterceptorBinding command) {
+        if (InternalFlags.isBytecodeGenEnabled()) {
+            injector.getBindingData().addInterceptorBinding(command);
+        } else {
+            errors.aopDisabled(command);
+        }
+
+        return true;
+    }
 }

@@ -19,18 +19,18 @@ package com.google.inject.internal;
 /** @author jessewilson@google.com (Jesse Wilson) */
 final class Initializables {
 
-  /** Returns an initializable for an instance that requires no initialization. */
-  static <T> Initializable<T> of(final T instance) {
-    return new Initializable<T>() {
-      @Override
-      public T get() {
-        return instance;
-      }
+    /** Returns an initializable for an instance that requires no initialization. */
+    static <T> Initializable<T> of(final T instance) {
+        return new Initializable<T>() {
+            @Override
+            public T get() {
+                return instance;
+            }
 
-      @Override
-      public String toString() {
-        return String.valueOf(instance);
-      }
-    };
-  }
+            @Override
+            public String toString() {
+                return String.valueOf(instance);
+            }
+        };
+    }
 }

@@ -28,71 +28,71 @@ import java.lang.reflect.Method;
  */
 final class NamedClassDefiner implements ClassDefiner {
 
-  @Override
-  public Class<?> define(Class<?> hostClass, byte[] bytecode) throws Exception {
-    try {
-      Module guiceModule = NamedClassDefiner.class.getModule();
-      Module hostModule = hostClass.getModule();
-      if (guiceModule.isNamed() && hostModule.isNamed()) {
-        if (!guiceModule.canRead(hostModule)) {
-          guiceModule.addReads(hostModule);
-        }
-        if (!hostModule.isOpen(hostClass.getPackageName(), guiceModule)) {
-          hostModule.addOpens(hostClass.getPackageName(), guiceModule);
-        }
-      }
-    } catch (Exception ignored) {
-      // addOpens/addReads may throw IllegalCallerException if called from outside the target
-      // module. In that case we rely on privateLookupIn succeeding (e.g. via --add-opens flags)
-      // or the fallback lookup strategies below.
-    }
-
-    Lookup initialLookup;
-    try {
-      initialLookup = MethodHandles.privateLookupIn(hostClass, MethodHandles.lookup());
-    } catch (IllegalAccessException e) {
-      initialLookup = MethodHandles.lookup().in(hostClass);
-    }
-    return defineClass(initialLookup, bytecode, hostClass);
-  }
-
-  private Class<?> defineClass(Lookup lookup, byte[] bytecode, Class<?> hostClass) throws Exception {
-    try {
-      return lookup.defineClass(bytecode);
-    } catch (IllegalAccessException e) {
-      // 1) Try hostClass.getModuleLookup() if the host exposes one.
-      try {
-        Method getModuleLookup = hostClass.getDeclaredMethod("getModuleLookup");
-        getModuleLookup.setAccessible(true);
-        Lookup nextLookup = (Lookup) getModuleLookup.invoke(null);
-        if (nextLookup != null && !nextLookup.equals(lookup)) {
-          return nextLookup.defineClass(bytecode);
-        }
-      } catch (Throwable ignored) {
-        // Ignore and continue with other lookup strategies.
-      }
-
-      // 2) Retry with a private lookup.
-      try {
-        Lookup nextLookup = MethodHandles.privateLookupIn(hostClass, MethodHandles.lookup());
-        if (nextLookup != null && !nextLookup.equals(lookup)) {
-          return nextLookup.defineClass(bytecode);
-        }
-      } catch (IllegalAccessException ignored) {
-        // Ignore and continue with other lookup strategies.
-      }
-
-      // 3) Last attempt with lookup().in(hostClass).
-      Lookup fallbackLookup = MethodHandles.lookup().in(hostClass);
-      if (!fallbackLookup.equals(lookup)) {
+    @Override
+    public Class<?> define(Class<?> hostClass, byte[] bytecode) throws Exception {
         try {
-          return fallbackLookup.defineClass(bytecode);
-        } catch (IllegalAccessException ignored) {
-          // Fall through to rethrow the original access error.
+            Module guiceModule = NamedClassDefiner.class.getModule();
+            Module hostModule = hostClass.getModule();
+            if (guiceModule.isNamed() && hostModule.isNamed()) {
+                if (!guiceModule.canRead(hostModule)) {
+                    guiceModule.addReads(hostModule);
+                }
+                if (!hostModule.isOpen(hostClass.getPackageName(), guiceModule)) {
+                    hostModule.addOpens(hostClass.getPackageName(), guiceModule);
+                }
+            }
+        } catch (Exception ignored) {
+            // addOpens/addReads may throw IllegalCallerException if called from outside the target
+            // module. In that case we rely on privateLookupIn succeeding (e.g. via --add-opens flags)
+            // or the fallback lookup strategies below.
         }
-      }
 
-      throw e;
+        Lookup initialLookup;
+        try {
+            initialLookup = MethodHandles.privateLookupIn(hostClass, MethodHandles.lookup());
+        } catch (IllegalAccessException e) {
+            initialLookup = MethodHandles.lookup().in(hostClass);
+        }
+        return defineClass(initialLookup, bytecode, hostClass);
     }
-  }
+
+    private Class<?> defineClass(Lookup lookup, byte[] bytecode, Class<?> hostClass) throws Exception {
+        try {
+            return lookup.defineClass(bytecode);
+        } catch (IllegalAccessException e) {
+            // 1) Try hostClass.getModuleLookup() if the host exposes one.
+            try {
+                Method getModuleLookup = hostClass.getDeclaredMethod("getModuleLookup");
+                getModuleLookup.setAccessible(true);
+                Lookup nextLookup = (Lookup) getModuleLookup.invoke(null);
+                if (nextLookup != null && !nextLookup.equals(lookup)) {
+                    return nextLookup.defineClass(bytecode);
+                }
+            } catch (Throwable ignored) {
+                // Ignore and continue with other lookup strategies.
+            }
+
+            // 2) Retry with a private lookup.
+            try {
+                Lookup nextLookup = MethodHandles.privateLookupIn(hostClass, MethodHandles.lookup());
+                if (nextLookup != null && !nextLookup.equals(lookup)) {
+                    return nextLookup.defineClass(bytecode);
+                }
+            } catch (IllegalAccessException ignored) {
+                // Ignore and continue with other lookup strategies.
+            }
+
+            // 3) Last attempt with lookup().in(hostClass).
+            Lookup fallbackLookup = MethodHandles.lookup().in(hostClass);
+            if (!fallbackLookup.equals(lookup)) {
+                try {
+                    return fallbackLookup.defineClass(bytecode);
+                } catch (IllegalAccessException ignored) {
+                    // Fall through to rethrow the original access error.
+                }
+            }
+
+            throw e;
+        }
+    }
 }

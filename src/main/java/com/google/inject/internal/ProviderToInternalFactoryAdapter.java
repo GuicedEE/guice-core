@@ -21,38 +21,37 @@ import com.google.inject.Provider;
 /** @author crazybob@google.com (Bob Lee) */
 final class ProviderToInternalFactoryAdapter<T> implements Provider<T> {
 
-  private final InjectorImpl injector;
-  private final InternalFactory<? extends T> internalFactory;
+    private final InjectorImpl injector;
+    private final InternalFactory<? extends T> internalFactory;
 
-  public ProviderToInternalFactoryAdapter(
-      InjectorImpl injector, InternalFactory<? extends T> internalFactory) {
-    this.injector = injector;
-    this.internalFactory = internalFactory;
-  }
-
-  @Override
-  public T get() {
-    InternalContext context = injector.enterContext();
-    try {
-      // Always pretend that we are a linked binding, to support
-      // scoping implicit bindings.  If we are not actually a linked
-      // binding, we'll fail properly elsewhere in the chain.
-      T t = internalFactory.get(context, context.getDependency(), true);
-      return t;
-    } catch (InternalProvisionException e) {
-      throw e.toProvisionException();
-    } finally {
-      context.close();
+    public ProviderToInternalFactoryAdapter(InjectorImpl injector, InternalFactory<? extends T> internalFactory) {
+        this.injector = injector;
+        this.internalFactory = internalFactory;
     }
-  }
 
-  /** Exposed for SingletonScope. */
-  InjectorImpl getInjector() {
-    return injector;
-  }
+    @Override
+    public T get() {
+        InternalContext context = injector.enterContext();
+        try {
+            // Always pretend that we are a linked binding, to support
+            // scoping implicit bindings.  If we are not actually a linked
+            // binding, we'll fail properly elsewhere in the chain.
+            T t = internalFactory.get(context, context.getDependency(), true);
+            return t;
+        } catch (InternalProvisionException e) {
+            throw e.toProvisionException();
+        } finally {
+            context.close();
+        }
+    }
 
-  @Override
-  public String toString() {
-    return internalFactory.toString();
-  }
+    /** Exposed for SingletonScope. */
+    InjectorImpl getInjector() {
+        return injector;
+    }
+
+    @Override
+    public String toString() {
+        return internalFactory.toString();
+    }
 }

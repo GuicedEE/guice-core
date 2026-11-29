@@ -33,5 +33,5 @@ import java.lang.annotation.Target;
 @Target(METHOD)
 @Retention(RUNTIME)
 public @interface ClassMapKey {
-  Class<?> value();
+    Class<?> value();
 }

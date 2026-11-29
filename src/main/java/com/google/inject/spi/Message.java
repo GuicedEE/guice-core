@@ -45,137 +45,136 @@ import java.util.List;
  * @author crazybob@google.com (Bob Lee)
  */
 public final class Message implements Serializable, Element {
-  private final ErrorId errorId;
-  private final ErrorDetail<?> errorDetail;
+    private final ErrorId errorId;
+    private final ErrorDetail<?> errorDetail;
 
-  /** @since 5.0 */
-  public Message(GuiceInternal internalOnly, ErrorId errorId, ErrorDetail<?> errorDetail) {
-    checkNotNull(internalOnly);
-    this.errorId = errorId;
-    this.errorDetail = errorDetail;
-  }
-
-  private Message(ErrorId errorId, ErrorDetail<?> errorDetail) {
-    this.errorId = errorId;
-    this.errorDetail = errorDetail;
-  }
-
-  /** @since 2.0 */
-  public Message(ErrorId errorId, List<Object> sources, String message, Throwable cause) {
-    this.errorId = errorId;
-    this.errorDetail = new GenericErrorDetail(errorId, message, sources, cause);
-  }
-
-  /** @since 2.0 */
-  public Message(List<Object> sources, String message, Throwable cause) {
-    this(ErrorId.OTHER, sources, message, cause);
-  }
-
-  /** @since 4.0 */
-  public Message(String message, Throwable cause) {
-    this(ImmutableList.of(), message, cause);
-  }
-
-  public Message(Object source, String message) {
-    this(ImmutableList.of(source), message, null);
-  }
-
-  public Message(String message) {
-    this(ImmutableList.of(), message, null);
-  }
-
-  /**
-   * Returns details about this error message.
-   *
-   * @since 5.0
-   */
-  public ErrorDetail<?> getErrorDetail() {
-    return errorDetail;
-  }
-
-  @Override
-  public String getSource() {
-    List<Object> sources = errorDetail.getSources();
-    return sources.isEmpty()
-        ? SourceProvider.UNKNOWN_SOURCE.toString()
-        : Errors.convert(Iterables.getLast(sources)).toString();
-  }
-
-  /** @since 2.0 */
-  public List<Object> getSources() {
-    return errorDetail.getSources();
-  }
-
-  /** Gets the error message text. */
-  public String getMessage() {
-    return errorDetail.getMessage();
-  }
-
-  /** @since 2.0 */
-  @Override
-  public <T> T acceptVisitor(ElementVisitor<T> visitor) {
-    return visitor.visit(this);
-  }
-
-  /**
-   * Returns the throwable that caused this message, or {@code null} if this message was not caused
-   * by a throwable.
-   *
-   * @since 2.0
-   */
-  public Throwable getCause() {
-    return errorDetail.getCause();
-  }
-
-  @Override
-  public String toString() {
-    return errorDetail.getMessage();
-  }
-
-  @Override
-  public int hashCode() {
-    return errorDetail.hashCode();
-  }
-
-  @Override
-  public boolean equals(Object o) {
-    if (!(o instanceof Message)) {
-      return false;
+    /** @since 5.0 */
+    public Message(GuiceInternal internalOnly, ErrorId errorId, ErrorDetail<?> errorDetail) {
+        checkNotNull(internalOnly);
+        this.errorId = errorId;
+        this.errorDetail = errorDetail;
     }
-    Message e = (Message) o;
-    return errorDetail.equals(e.errorDetail);
-  }
 
-  /** @since 2.0 */
-  @Override
-  public void applyTo(Binder binder) {
-    binder.withSource(getSource()).addError(this);
-  }
-
-  /**
-   * Returns a copy of this {@link Message} with its sources replaced.
-   *
-   * @since 5.0
-   */
-  public Message withSource(List<Object> newSources) {
-    return new Message(errorId, errorDetail.withSources(newSources));
-  }
-
-  /**
-   * When serialized, we convert the error detail to a {@link GenericErrorDetail} with string
-   * sources. This hurts our formatting, but it guarantees that the receiving end will be able to
-   * read the message.
-   */
-  private Object writeReplace() throws ObjectStreamException {
-    Object[] sourcesAsStrings = getSources().toArray();
-    for (int i = 0; i < sourcesAsStrings.length; i++) {
-      sourcesAsStrings[i] = Errors.convert(sourcesAsStrings[i]).toString();
+    private Message(ErrorId errorId, ErrorDetail<?> errorDetail) {
+        this.errorId = errorId;
+        this.errorDetail = errorDetail;
     }
-    return new Message(
-        errorId,
-        new GenericErrorDetail(
-            errorId, getMessage(), ImmutableList.copyOf(sourcesAsStrings), getCause()));
-  }
 
-  private static final long serialVersionUID = 0;
+    /** @since 2.0 */
+    public Message(ErrorId errorId, List<Object> sources, String message, Throwable cause) {
+        this.errorId = errorId;
+        this.errorDetail = new GenericErrorDetail(errorId, message, sources, cause);
+    }
+
+    /** @since 2.0 */
+    public Message(List<Object> sources, String message, Throwable cause) {
+        this(ErrorId.OTHER, sources, message, cause);
+    }
+
+    /** @since 4.0 */
+    public Message(String message, Throwable cause) {
+        this(ImmutableList.of(), message, cause);
+    }
+
+    public Message(Object source, String message) {
+        this(ImmutableList.of(source), message, null);
+    }
+
+    public Message(String message) {
+        this(ImmutableList.of(), message, null);
+    }
+
+    /**
+     * Returns details about this error message.
+     *
+     * @since 5.0
+     */
+    public ErrorDetail<?> getErrorDetail() {
+        return errorDetail;
+    }
+
+    @Override
+    public String getSource() {
+        List<Object> sources = errorDetail.getSources();
+        return sources.isEmpty()
+                ? SourceProvider.UNKNOWN_SOURCE.toString()
+                : Errors.convert(Iterables.getLast(sources)).toString();
+    }
+
+    /** @since 2.0 */
+    public List<Object> getSources() {
+        return errorDetail.getSources();
+    }
+
+    /** Gets the error message text. */
+    public String getMessage() {
+        return errorDetail.getMessage();
+    }
+
+    /** @since 2.0 */
+    @Override
+    public <T> T acceptVisitor(ElementVisitor<T> visitor) {
+        return visitor.visit(this);
+    }
+
+    /**
+     * Returns the throwable that caused this message, or {@code null} if this message was not caused
+     * by a throwable.
+     *
+     * @since 2.0
+     */
+    public Throwable getCause() {
+        return errorDetail.getCause();
+    }
+
+    @Override
+    public String toString() {
+        return errorDetail.getMessage();
+    }
+
+    @Override
+    public int hashCode() {
+        return errorDetail.hashCode();
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (!(o instanceof Message)) {
+            return false;
+        }
+        Message e = (Message) o;
+        return errorDetail.equals(e.errorDetail);
+    }
+
+    /** @since 2.0 */
+    @Override
+    public void applyTo(Binder binder) {
+        binder.withSource(getSource()).addError(this);
+    }
+
+    /**
+     * Returns a copy of this {@link Message} with its sources replaced.
+     *
+     * @since 5.0
+     */
+    public Message withSource(List<Object> newSources) {
+        return new Message(errorId, errorDetail.withSources(newSources));
+    }
+
+    /**
+     * When serialized, we convert the error detail to a {@link GenericErrorDetail} with string
+     * sources. This hurts our formatting, but it guarantees that the receiving end will be able to
+     * read the message.
+     */
+    private Object writeReplace() throws ObjectStreamException {
+        Object[] sourcesAsStrings = getSources().toArray();
+        for (int i = 0; i < sourcesAsStrings.length; i++) {
+            sourcesAsStrings[i] = Errors.convert(sourcesAsStrings[i]).toString();
+        }
+        return new Message(
+                errorId,
+                new GenericErrorDetail(errorId, getMessage(), ImmutableList.copyOf(sourcesAsStrings), getCause()));
+    }
+
+    private static final long serialVersionUID = 0;
 }

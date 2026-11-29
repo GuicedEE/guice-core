@@ -28,9 +28,9 @@ import com.google.inject.Key;
  */
 public interface LinkedKeyBinding<T> extends Binding<T> {
 
-  /**
-   * Returns the linked key used to resolve injections. That binding can be retrieved from an
-   * injector using {@link com.google.inject.Injector#getBinding(Key) Injector.getBinding(key)}.
-   */
-  Key<? extends T> getLinkedKey();
+    /**
+     * Returns the linked key used to resolve injections. That binding can be retrieved from an
+     * injector using {@link com.google.inject.Injector#getBinding(Key) Injector.getBinding(key)}.
+     */
+    Key<? extends T> getLinkedKey();
 }

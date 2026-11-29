@@ -1,22 +1,33 @@
-# Google Guice � GuicedEE Modular Fork
+# Google Guice � Guiced Modular Fork
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue)](https://www.apache.org/licenses/LICENSE-2.0)
 ![Java 25+](https://img.shields.io/badge/Java-25%2B-green)
 ![Modular](https://img.shields.io/badge/Modular-Level3-green)
 
-A **full source copy** of [Google Guice 7](https://github.com/google/guice) repackaged with a proper **JPMS `module-info.java`** descriptor, modular access fixes for **JDK 25**, and a set of **SPI extension points** (`com.google.inject.gee`) that allow downstream modules to plug in custom annotations for injection, binding, scoping, and naming � without forking Guice internals themselves.
+A **full source copy** of [Google Guice 7](https://github.com/google/guice) repackaged with a proper **JPMS
+`module-info.java`** descriptor, modular access fixes for **JDK 25**, and a set of **SPI extension points**
+(`com.google.inject.gee`) that allow downstream modules to plug in custom annotations for injection, binding, scoping,
+and naming � without forking Guice internals themselves.
 
-> **Upstream policy:** this module tracks Google Guice releases and carries documented GuicedEE extensions for JPMS, annotation SPIs, and local dependency scoping. Local scoping follows the proposal in google/guice#1949 while it remains a draft upstream.
+> **Upstream policy:** this module tracks Google Guice releases and carries documented Guiced extensions for JPMS,
+> annotation SPIs, and local dependency scoping. Local scoping follows the proposal in google/guice#1949 while it remains
+> a draft upstream.
 
 ## Features
 
-- **Full JPMS module** � ships a real `module-info.java` (`module com.google.guice`) with explicit `exports`, `requires`, and `uses` directives
-- **JDK 25 compatibility** � access-level and reflection fixes so Guice runs cleanly on the module path without `--add-opens` hacks
+- **Full JPMS module** � ships a real `module-info.java` (`module com.google.guice`) with explicit `exports`,
+  `requires`, and `uses` directives
+- **JDK 25 compatibility** � access-level and reflection fixes so Guice runs cleanly on the module path without
+  `--add-opens` hacks
 - **Jakarta namespace** � uses `jakarta.inject` and `jakarta.annotation` (not `javax.*`)
-- **SPI-driven extensibility** � six `ServiceLoader`-based SPIs let you register custom annotations for injection points, scopes, bindings, and naming without touching Guice source
-- **Local dependency scopes** � apply a scope to an injected constructor parameter or field without changing the dependency binding for other consumers
-- **Multibindings built-in** � `MapBinder`, `Multibinder`, and `OptionalBinder` are included in the same module (no separate `guice-multibindings` artifact needed)
-- **Drop-in replacement** � all public Guice APIs remain unchanged; existing `@Inject`, `@Provides`, `@Singleton`, `bind()` EDSL code works as-is
+- **SPI-driven extensibility** � six `ServiceLoader`-based SPIs let you register custom annotations for injection
+  points, scopes, bindings, and naming without touching Guice source
+- **Local dependency scopes** � apply a scope to an injected constructor parameter or field without changing the
+  dependency binding for other consumers
+- **Multibindings built-in** � `MapBinder`, `Multibinder`, and `OptionalBinder` are included in the same module (no
+  separate `guice-multibindings` artifact needed)
+- **Drop-in replacement** � all public Guice APIs remain unchanged; existing `@Inject`, `@Provides`, `@Singleton`,
+  `bind()` EDSL code works as-is
 
 ## Installation
 
@@ -144,16 +155,17 @@ For an annotation marked with a different scope **meta-annotation** (such as
 
 ## SPI Extension Points
 
-The `com.google.inject.gee` package exposes six SPIs loaded via `java.util.ServiceLoader`. Declare `uses` in the Guice module and `provides` in your own module to extend Guice's annotation handling at runtime.
+The `com.google.inject.gee` package exposes six SPIs loaded via `java.util.ServiceLoader`. Declare `uses` in the Guice
+module and `provides` in your own module to extend Guice's annotation handling at runtime.
 
-| SPI | Purpose |
-|---|---|
-| `InjectionPointProvider` | Register custom annotations that mark injection points (beyond `@Inject`) |
-| `InjectorAnnotationsProvider` | Declare additional annotations that Guice should treat as injector annotations |
-| `BindScopeProvider` | Programmatically bind custom scope annotations during module configuration |
-| `ScopeAnnotationProvider` | Supply scope meta-annotations used to recognise concrete scope annotations (for example, `jakarta.inject.Scope`) |
-| `BindingAnnotationProvider` | Supply a list of annotation classes to be recognised as binding annotations (like `@Named`) |
-| `NamedAnnotationProvider` | Map custom naming annotations to Guice's `@Named`, enabling alternative naming strategies |
+| SPI                           | Purpose                                                                                                          |
+|-------------------------------|------------------------------------------------------------------------------------------------------------------|
+| `InjectionPointProvider`      | Register custom annotations that mark injection points (beyond `@Inject`)                                        |
+| `InjectorAnnotationsProvider` | Declare additional annotations that Guice should treat as injector annotations                                   |
+| `BindScopeProvider`           | Programmatically bind custom scope annotations during module configuration                                       |
+| `ScopeAnnotationProvider`     | Supply scope meta-annotations used to recognise concrete scope annotations (for example, `jakarta.inject.Scope`) |
+| `BindingAnnotationProvider`   | Supply a list of annotation classes to be recognised as binding annotations (like `@Named`)                      |
+| `NamedAnnotationProvider`     | Map custom naming annotations to Guice's `@Named`, enabling alternative naming strategies                        |
 
 ### Example � Custom Injection Annotation
 
@@ -259,35 +271,36 @@ com.google.guice
 
 ### Exported Packages
 
-| Package | Description |
-|---|---|
-| `com.google.inject` | Core API � `Injector`, `Module`, `Binder`, `Key`, `TypeLiteral`, `Provider`, `Scope` |
-| `com.google.inject.binder` | Binding EDSL � `LinkedBindingBuilder`, `AnnotatedBindingBuilder`, `ScopedBindingBuilder` |
-| `com.google.inject.matcher` | Class and method matchers for AOP interceptors |
-| `com.google.inject.multibindings` | `MapBinder`, `Multibinder`, `OptionalBinder` |
-| `com.google.inject.name` | `@Named` and `Names` utility |
-| `com.google.inject.spi` | Elements API � introspection, visitors, `InjectionPoint`, `Dependency` |
-| `com.google.inject.util` | `Modules.override()`, `Providers`, `Types` |
-| `com.google.inject.gee` | **GuicedEE SPIs** � extension points for custom annotations |
-| `com.google.inject.internal` | Internal implementation (exported for framework use) |
-| `com.google.inject.internal.aop` | Internal AOP support |
-| `com.google.inject.internal.util` | Internal utilities |
+| Package                           | Description                                                                              |
+|-----------------------------------|------------------------------------------------------------------------------------------|
+| `com.google.inject`               | Core API � `Injector`, `Module`, `Binder`, `Key`, `TypeLiteral`, `Provider`, `Scope`     |
+| `com.google.inject.binder`        | Binding EDSL � `LinkedBindingBuilder`, `AnnotatedBindingBuilder`, `ScopedBindingBuilder` |
+| `com.google.inject.matcher`       | Class and method matchers for AOP interceptors                                           |
+| `com.google.inject.multibindings` | `MapBinder`, `Multibinder`, `OptionalBinder`                                             |
+| `com.google.inject.name`          | `@Named` and `Names` utility                                                             |
+| `com.google.inject.spi`           | Elements API � introspection, visitors, `InjectionPoint`, `Dependency`                   |
+| `com.google.inject.util`          | `Modules.override()`, `Providers`, `Types`                                               |
+| `com.google.inject.gee`           | **Guiced SPIs** � extension points for custom annotations                              |
+| `com.google.inject.internal`      | Internal implementation (exported for framework use)                                     |
+| `com.google.inject.internal.aop`  | Internal AOP support                                                                     |
+| `com.google.inject.internal.util` | Internal utilities                                                                       |
 
 ## What Changed from Upstream
 
-| Area | Change |
-|---|---|
-| **Module descriptor** | Added `module-info.java` with full `exports`, `requires`, `uses` |
-| **Jakarta namespace** | `javax.inject` ? `jakarta.inject`, `javax.annotation` ? `jakarta.annotation` |
-| **Access levels** | Widened select internal access modifiers so packages work under strict JPMS enforcement |
-| **`com.google.inject.gee`** | New package with 6 SPI interfaces for pluggable annotation handling |
-| **Multibindings** | Bundled into the core module instead of a separate artifact |
-| **Guice internals** | `com.google.inject.internal` exported for framework-level consumers |
+| Area                         | Change                                                                                            |
+|------------------------------|---------------------------------------------------------------------------------------------------|
+| **Module descriptor**        | Added `module-info.java` with full `exports`, `requires`, `uses`                                  |
+| **Jakarta namespace**        | `javax.inject` ? `jakarta.inject`, `javax.annotation` ? `jakarta.annotation`                      |
+| **Access levels**            | Widened select internal access modifiers so packages work under strict JPMS enforcement           |
+| **`com.google.inject.gee`**  | New package with 6 SPI interfaces for pluggable annotation handling                               |
+| **Multibindings**            | Bundled into the core module instead of a separate artifact                                       |
+| **Guice internals**          | `com.google.inject.internal` exported for framework-level consumers                               |
 | **Local dependency scoping** | Constructor parameters and injected fields can apply scope annotations around an existing binding |
 
 ## Contributing
 
-Issues and pull requests are welcome � especially for upstream Guice version bumps, additional SPI hooks, and JDK compatibility fixes.
+Issues and pull requests are welcome � especially for upstream Guice version bumps, additional SPI hooks, and JDK
+compatibility fixes.
 
 ## License
 

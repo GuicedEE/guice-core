@@ -27,65 +27,65 @@ import java.util.List;
  */
 final class ConstructionContext<T> {
 
-  T currentReference;
-  boolean constructing;
+    T currentReference;
+    boolean constructing;
 
-  List<DelegatingInvocationHandler<T>> invocationHandlers;
+    List<DelegatingInvocationHandler<T>> invocationHandlers;
 
-  public T getCurrentReference() {
-    return currentReference;
-  }
-
-  public void removeCurrentReference() {
-    this.currentReference = null;
-  }
-
-  public void setCurrentReference(T currentReference) {
-    this.currentReference = currentReference;
-  }
-
-  public boolean isConstructing() {
-    return constructing;
-  }
-
-  public void startConstruction() {
-    this.constructing = true;
-  }
-
-  public void finishConstruction() {
-    this.constructing = false;
-    invocationHandlers = null;
-  }
-
-  public Object createProxy(InjectorOptions injectorOptions, Class<?> expectedType)
-      throws InternalProvisionException {
-    if (injectorOptions.disableCircularProxies) {
-      throw InternalProvisionException.circularDependenciesDisabled(expectedType);
-    }
-    if (!expectedType.isInterface()) {
-      throw InternalProvisionException.cannotProxyClass(expectedType);
+    public T getCurrentReference() {
+        return currentReference;
     }
 
-    if (invocationHandlers == null) {
-      invocationHandlers = new ArrayList<>();
+    public void removeCurrentReference() {
+        this.currentReference = null;
     }
 
-    DelegatingInvocationHandler<T> invocationHandler = new DelegatingInvocationHandler<>();
-    invocationHandlers.add(invocationHandler);
-
-    // TODO: if I create a proxy which implements all the interfaces of
-    // the implementation type, I'll be able to get away with one proxy
-    // instance (as opposed to one per caller).
-    return BytecodeGen.newCircularProxy(expectedType, invocationHandler);
-  }
-
-  public void setProxyDelegates(T delegate) {
-    if (invocationHandlers != null) {
-      for (DelegatingInvocationHandler<T> handler : invocationHandlers) {
-        handler.setDelegate(delegate);
-      }
-      // initialization of each handler can happen no more than once
-      invocationHandlers = null;
+    public void setCurrentReference(T currentReference) {
+        this.currentReference = currentReference;
     }
-  }
+
+    public boolean isConstructing() {
+        return constructing;
+    }
+
+    public void startConstruction() {
+        this.constructing = true;
+    }
+
+    public void finishConstruction() {
+        this.constructing = false;
+        invocationHandlers = null;
+    }
+
+    public Object createProxy(InjectorOptions injectorOptions, Class<?> expectedType)
+            throws InternalProvisionException {
+        if (injectorOptions.disableCircularProxies) {
+            throw InternalProvisionException.circularDependenciesDisabled(expectedType);
+        }
+        if (!expectedType.isInterface()) {
+            throw InternalProvisionException.cannotProxyClass(expectedType);
+        }
+
+        if (invocationHandlers == null) {
+            invocationHandlers = new ArrayList<>();
+        }
+
+        DelegatingInvocationHandler<T> invocationHandler = new DelegatingInvocationHandler<>();
+        invocationHandlers.add(invocationHandler);
+
+        // TODO: if I create a proxy which implements all the interfaces of
+        // the implementation type, I'll be able to get away with one proxy
+        // instance (as opposed to one per caller).
+        return BytecodeGen.newCircularProxy(expectedType, invocationHandler);
+    }
+
+    public void setProxyDelegates(T delegate) {
+        if (invocationHandlers != null) {
+            for (DelegatingInvocationHandler<T> handler : invocationHandlers) {
+                handler.setDelegate(delegate);
+            }
+            // initialization of each handler can happen no more than once
+            invocationHandlers = null;
+        }
+    }
 }

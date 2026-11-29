@@ -30,64 +30,60 @@ import org.jetbrains.annotations.Nullable;
  */
 abstract class ProviderInternalFactory<T> implements InternalFactory<T> {
 
-  protected final Object source;
+    protected final Object source;
 
-  ProviderInternalFactory(Object source) {
-    this.source = checkNotNull(source, "source");
-  }
-
-  protected T circularGet(
-      final Provider<? extends T> provider,
-      InternalContext context,
-      final Dependency<?> dependency,
-      @Nullable ProvisionListenerStackCallback<T> provisionCallback)
-      throws InternalProvisionException {
-    final ConstructionContext<T> constructionContext = context.getConstructionContext(this);
-
-    // We have a circular reference between constructors. Return a proxy.
-    if (constructionContext.isConstructing()) {
-      Class<?> expectedType = dependency.getKey().getTypeLiteral().getRawType();
-      // TODO: if we can't proxy this object, can we proxy the other object?
-      @SuppressWarnings("unchecked")
-      T proxyType = (T) constructionContext.createProxy(context.getInjectorOptions(), expectedType);
-      return proxyType;
+    ProviderInternalFactory(Object source) {
+        this.source = checkNotNull(source, "source");
     }
 
-    // Optimization: Don't go through the callback stack if no one's listening.
-    constructionContext.startConstruction();
-    try {
-      if (provisionCallback == null) {
-        return provision(provider, dependency, constructionContext);
-      } else {
-        return provisionCallback.provision(
-            context,
-            new ProvisionCallback<T>() {
-              @Override
-              public T call() throws InternalProvisionException {
+    protected T circularGet(
+            final Provider<? extends T> provider,
+            InternalContext context,
+            final Dependency<?> dependency,
+            @Nullable ProvisionListenerStackCallback<T> provisionCallback)
+            throws InternalProvisionException {
+        final ConstructionContext<T> constructionContext = context.getConstructionContext(this);
+
+        // We have a circular reference between constructors. Return a proxy.
+        if (constructionContext.isConstructing()) {
+            Class<?> expectedType = dependency.getKey().getTypeLiteral().getRawType();
+            // TODO: if we can't proxy this object, can we proxy the other object?
+            @SuppressWarnings("unchecked")
+            T proxyType = (T) constructionContext.createProxy(context.getInjectorOptions(), expectedType);
+            return proxyType;
+        }
+
+        // Optimization: Don't go through the callback stack if no one's listening.
+        constructionContext.startConstruction();
+        try {
+            if (provisionCallback == null) {
                 return provision(provider, dependency, constructionContext);
-              }
-            });
-      }
-    } finally {
-      constructionContext.removeCurrentReference();
-      constructionContext.finishConstruction();
+            } else {
+                return provisionCallback.provision(context, new ProvisionCallback<T>() {
+                    @Override
+                    public T call() throws InternalProvisionException {
+                        return provision(provider, dependency, constructionContext);
+                    }
+                });
+            }
+        } finally {
+            constructionContext.removeCurrentReference();
+            constructionContext.finishConstruction();
+        }
     }
-  }
 
-  /**
-   * Provisions a new instance. Subclasses should override this to catch exceptions and rethrow as
-   * ErrorsExceptions.
-   */
-  protected T provision(
-      Provider<? extends T> provider,
-      Dependency<?> dependency,
-      ConstructionContext<T> constructionContext)
-      throws InternalProvisionException {
-    T t = provider.get();
-    if (t == null && !dependency.isNullable()) {
-      InternalProvisionException.onNullInjectedIntoNonNullableDependency(source, dependency);
+    /**
+     * Provisions a new instance. Subclasses should override this to catch exceptions and rethrow as
+     * ErrorsExceptions.
+     */
+    protected T provision(
+            Provider<? extends T> provider, Dependency<?> dependency, ConstructionContext<T> constructionContext)
+            throws InternalProvisionException {
+        T t = provider.get();
+        if (t == null && !dependency.isNullable()) {
+            InternalProvisionException.onNullInjectedIntoNonNullableDependency(source, dependency);
+        }
+        constructionContext.setProxyDelegates(t);
+        return t;
     }
-    constructionContext.setProxyDelegates(t);
-    return t;
-  }
 }

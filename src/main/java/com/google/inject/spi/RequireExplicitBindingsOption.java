@@ -27,24 +27,24 @@ import com.google.inject.Binder;
  * @since 3.0
  */
 public final class RequireExplicitBindingsOption implements Element {
-  private final Object source;
+    private final Object source;
 
-  RequireExplicitBindingsOption(Object source) {
-    this.source = checkNotNull(source, "source");
-  }
+    RequireExplicitBindingsOption(Object source) {
+        this.source = checkNotNull(source, "source");
+    }
 
-  @Override
-  public Object getSource() {
-    return source;
-  }
+    @Override
+    public Object getSource() {
+        return source;
+    }
 
-  @Override
-  public void applyTo(Binder binder) {
-    binder.withSource(getSource()).requireExplicitBindings();
-  }
+    @Override
+    public void applyTo(Binder binder) {
+        binder.withSource(getSource()).requireExplicitBindings();
+    }
 
-  @Override
-  public <T> T acceptVisitor(ElementVisitor<T> visitor) {
-    return visitor.visit(this);
-  }
+    @Override
+    public <T> T acceptVisitor(ElementVisitor<T> visitor) {
+        return visitor.visit(this);
+    }
 }

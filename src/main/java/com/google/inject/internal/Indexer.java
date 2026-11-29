@@ -45,146 +45,137 @@ import java.lang.annotation.Annotation;
  * binding to guice, that might support this usecase directly.
  */
 class Indexer extends DefaultBindingTargetVisitor<Object, Indexer.IndexedBinding>
-    implements BindingScopingVisitor<Object> {
-  enum BindingType {
-    INSTANCE,
-    PROVIDER_INSTANCE,
-    PROVIDER_KEY,
-    LINKED_KEY,
-    UNTARGETTED,
-    CONSTRUCTOR,
-    CONSTANT,
-    EXPOSED,
-    PROVIDED_BY,
-  }
+        implements BindingScopingVisitor<Object> {
+    enum BindingType {
+        INSTANCE,
+        PROVIDER_INSTANCE,
+        PROVIDER_KEY,
+        LINKED_KEY,
+        UNTARGETTED,
+        CONSTRUCTOR,
+        CONSTANT,
+        EXPOSED,
+        PROVIDED_BY,
+    }
 
-  static class IndexedBinding {
-    final String annotationName;
-    final Element.Type annotationType;
-    final TypeLiteral<?> typeLiteral;
-    final Object scope;
-    final BindingType type;
-    final Object extraEquality;
+    static class IndexedBinding {
+        final String annotationName;
+        final Element.Type annotationType;
+        final TypeLiteral<?> typeLiteral;
+        final Object scope;
+        final BindingType type;
+        final Object extraEquality;
 
-    IndexedBinding(Binding<?> binding, BindingType type, Object scope, Object extraEquality) {
-      this.scope = scope;
-      this.type = type;
-      this.extraEquality = extraEquality;
-      this.typeLiteral = binding.getKey().getTypeLiteral();
-      Element annotation = (Element) binding.getKey().getAnnotation();
-      this.annotationName = annotation.setName();
-      this.annotationType = annotation.type();
+        IndexedBinding(Binding<?> binding, BindingType type, Object scope, Object extraEquality) {
+            this.scope = scope;
+            this.type = type;
+            this.extraEquality = extraEquality;
+            this.typeLiteral = binding.getKey().getTypeLiteral();
+            Element annotation = (Element) binding.getKey().getAnnotation();
+            this.annotationName = annotation.setName();
+            this.annotationType = annotation.type();
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            if (!(obj instanceof IndexedBinding)) {
+                return false;
+            }
+            IndexedBinding o = (IndexedBinding) obj;
+            return type == o.type
+                    && Objects.equal(scope, o.scope)
+                    && typeLiteral.equals(o.typeLiteral)
+                    && annotationType == o.annotationType
+                    && annotationName.equals(o.annotationName)
+                    && Objects.equal(extraEquality, o.extraEquality);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hashCode(type, scope, typeLiteral, annotationType, annotationName, extraEquality);
+        }
+    }
+
+    final Injector injector;
+
+    Indexer(Injector injector) {
+        this.injector = injector;
+    }
+
+    boolean isIndexable(Binding<?> binding) {
+        return binding.getKey().getAnnotation() instanceof Element;
+    }
+
+    private Object scope(Binding<?> binding) {
+        return binding.acceptScopingVisitor(this);
     }
 
     @Override
-    public boolean equals(Object obj) {
-      if (!(obj instanceof IndexedBinding)) {
-        return false;
-      }
-      IndexedBinding o = (IndexedBinding) obj;
-      return type == o.type
-          && Objects.equal(scope, o.scope)
-          && typeLiteral.equals(o.typeLiteral)
-          && annotationType == o.annotationType
-          && annotationName.equals(o.annotationName)
-          && Objects.equal(extraEquality, o.extraEquality);
+    public IndexedBinding visit(ConstructorBinding<? extends Object> binding) {
+        return new IndexedBinding(binding, BindingType.CONSTRUCTOR, scope(binding), binding.getConstructor());
     }
 
     @Override
-    public int hashCode() {
-      return Objects.hashCode(
-          type, scope, typeLiteral, annotationType, annotationName, extraEquality);
+    public IndexedBinding visit(ConvertedConstantBinding<? extends Object> binding) {
+        return new IndexedBinding(binding, BindingType.CONSTANT, scope(binding), binding.getValue());
     }
-  }
 
-  final Injector injector;
+    @Override
+    public IndexedBinding visit(ExposedBinding<? extends Object> binding) {
+        return new IndexedBinding(binding, BindingType.EXPOSED, scope(binding), binding);
+    }
 
-  Indexer(Injector injector) {
-    this.injector = injector;
-  }
+    @Override
+    public IndexedBinding visit(InstanceBinding<? extends Object> binding) {
+        return new IndexedBinding(binding, BindingType.INSTANCE, scope(binding), binding.getInstance());
+    }
 
-  boolean isIndexable(Binding<?> binding) {
-    return binding.getKey().getAnnotation() instanceof Element;
-  }
+    @Override
+    public IndexedBinding visit(LinkedKeyBinding<? extends Object> binding) {
+        return new IndexedBinding(binding, BindingType.LINKED_KEY, scope(binding), binding.getLinkedKey());
+    }
 
-  private Object scope(Binding<?> binding) {
-    return binding.acceptScopingVisitor(this);
-  }
+    @Override
+    public IndexedBinding visit(ProviderBinding<? extends Object> binding) {
+        return new IndexedBinding(
+                binding, BindingType.PROVIDED_BY, scope(binding), injector.getBinding(binding.getProvidedKey()));
+    }
 
-  @Override
-  public IndexedBinding visit(ConstructorBinding<? extends Object> binding) {
-    return new IndexedBinding(
-        binding, BindingType.CONSTRUCTOR, scope(binding), binding.getConstructor());
-  }
+    @Override
+    public IndexedBinding visit(ProviderInstanceBinding<? extends Object> binding) {
+        return new IndexedBinding(
+                binding, BindingType.PROVIDER_INSTANCE, scope(binding), binding.getUserSuppliedProvider());
+    }
 
-  @Override
-  public IndexedBinding visit(ConvertedConstantBinding<? extends Object> binding) {
-    return new IndexedBinding(
-        binding, BindingType.CONSTANT, scope(binding), binding.getValue());
-  }
+    @Override
+    public IndexedBinding visit(ProviderKeyBinding<? extends Object> binding) {
+        return new IndexedBinding(binding, BindingType.PROVIDER_KEY, scope(binding), binding.getProviderKey());
+    }
 
-  @Override
-  public IndexedBinding visit(ExposedBinding<? extends Object> binding) {
-    return new IndexedBinding(binding, BindingType.EXPOSED, scope(binding), binding);
-  }
+    @Override
+    public IndexedBinding visit(UntargettedBinding<? extends Object> binding) {
+        return new IndexedBinding(binding, BindingType.UNTARGETTED, scope(binding), null);
+    }
 
-  @Override
-  public IndexedBinding visit(InstanceBinding<? extends Object> binding) {
-    return new IndexedBinding(
-        binding, BindingType.INSTANCE, scope(binding), binding.getInstance());
-  }
+    private static final Object EAGER_SINGLETON = new Object();
 
-  @Override
-  public IndexedBinding visit(LinkedKeyBinding<? extends Object> binding) {
-    return new IndexedBinding(
-        binding, BindingType.LINKED_KEY, scope(binding), binding.getLinkedKey());
-  }
+    @Override
+    public Object visitEagerSingleton() {
+        return EAGER_SINGLETON;
+    }
 
-  @Override
-  public IndexedBinding visit(ProviderBinding<? extends Object> binding) {
-    return new IndexedBinding(
-        binding,
-        BindingType.PROVIDED_BY,
-        scope(binding),
-        injector.getBinding(binding.getProvidedKey()));
-  }
+    @Override
+    public Object visitNoScoping() {
+        return Scopes.NO_SCOPE;
+    }
 
-  @Override
-  public IndexedBinding visit(ProviderInstanceBinding<? extends Object> binding) {
-    return new IndexedBinding(
-        binding, BindingType.PROVIDER_INSTANCE, scope(binding), binding.getUserSuppliedProvider());
-  }
+    @Override
+    public Object visitScope(Scope scope) {
+        return scope;
+    }
 
-  @Override
-  public IndexedBinding visit(ProviderKeyBinding<? extends Object> binding) {
-    return new IndexedBinding(
-        binding, BindingType.PROVIDER_KEY, scope(binding), binding.getProviderKey());
-  }
-
-  @Override
-  public IndexedBinding visit(UntargettedBinding<? extends Object> binding) {
-    return new IndexedBinding(binding, BindingType.UNTARGETTED, scope(binding), null);
-  }
-
-  private static final Object EAGER_SINGLETON = new Object();
-
-  @Override
-  public Object visitEagerSingleton() {
-    return EAGER_SINGLETON;
-  }
-
-  @Override
-  public Object visitNoScoping() {
-    return Scopes.NO_SCOPE;
-  }
-
-  @Override
-  public Object visitScope(Scope scope) {
-    return scope;
-  }
-
-  @Override
-  public Object visitScopeAnnotation(Class<? extends Annotation> scopeAnnotation) {
-    return scopeAnnotation;
-  }
+    @Override
+    public Object visitScopeAnnotation(Class<? extends Annotation> scopeAnnotation) {
+        return scopeAnnotation;
+    }
 }

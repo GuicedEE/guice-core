@@ -20,7 +20,7 @@ import com.google.inject.gee.InjectionPoint;
 
 /** Injects a field or method of a given object. */
 interface SingleMemberInjector {
-  void inject(InternalContext context, Object o) throws InternalProvisionException;
+    void inject(InternalContext context, Object o) throws InternalProvisionException;
 
-  InjectionPoint getInjectionPoint();
+    InjectionPoint getInjectionPoint();
 }

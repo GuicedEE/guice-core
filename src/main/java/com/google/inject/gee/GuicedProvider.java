@@ -1,6 +1,3 @@
 package com.google.inject.gee;
 
-public interface GuicedProvider
-{
-
-}
+public interface GuicedProvider {}

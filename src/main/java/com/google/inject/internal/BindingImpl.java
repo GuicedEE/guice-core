@@ -32,101 +32,101 @@ import com.google.inject.spi.InstanceBinding;
  */
 public abstract class BindingImpl<T> implements Binding<T> {
 
-  private final InjectorImpl injector;
-  private final Key<T> key;
-  private final Object source;
-  private final Scoping scoping;
-  private final InternalFactory<? extends T> internalFactory;
+    private final InjectorImpl injector;
+    private final Key<T> key;
+    private final Object source;
+    private final Scoping scoping;
+    private final InternalFactory<? extends T> internalFactory;
 
-  BindingImpl(
-      InjectorImpl injector,
-      Key<T> key,
-      Object source,
-      InternalFactory<? extends T> internalFactory,
-      Scoping scoping) {
-    this.injector = injector;
-    this.key = key;
-    this.source = source;
-    this.internalFactory = internalFactory;
-    this.scoping = scoping;
-  }
-
-  BindingImpl(Object source, Key<T> key, Scoping scoping) {
-    this.internalFactory = null;
-    this.injector = null;
-    this.source = source;
-    this.key = key;
-    this.scoping = scoping;
-  }
-
-  @Override
-  public Key<T> getKey() {
-    return key;
-  }
-
-  @Override
-  public Object getSource() {
-    return source;
-  }
-
-  private volatile Provider<T> provider;
-
-  @Override
-  public Provider<T> getProvider() {
-    if (provider == null) {
-      if (injector == null) {
-        throw new UnsupportedOperationException("getProvider() not supported for module bindings");
-      }
-
-      provider = injector.getProvider(key);
+    BindingImpl(
+            InjectorImpl injector,
+            Key<T> key,
+            Object source,
+            InternalFactory<? extends T> internalFactory,
+            Scoping scoping) {
+        this.injector = injector;
+        this.key = key;
+        this.source = source;
+        this.internalFactory = internalFactory;
+        this.scoping = scoping;
     }
-    return provider;
-  }
 
-  public InternalFactory<? extends T> getInternalFactory() {
-    return internalFactory;
-  }
+    BindingImpl(Object source, Key<T> key, Scoping scoping) {
+        this.internalFactory = null;
+        this.injector = null;
+        this.source = source;
+        this.key = key;
+        this.scoping = scoping;
+    }
 
-  public Scoping getScoping() {
-    return scoping;
-  }
+    @Override
+    public Key<T> getKey() {
+        return key;
+    }
 
-  /**
-   * Is this a constant binding? This returns true for constant bindings as well as toInstance()
-   * bindings.
-   */
-  public boolean isConstant() {
-    return this instanceof InstanceBinding;
-  }
+    @Override
+    public Object getSource() {
+        return source;
+    }
 
-  @Override
-  public <V> V acceptVisitor(ElementVisitor<V> visitor) {
-    return visitor.visit(this);
-  }
+    private volatile Provider<T> provider;
 
-  @Override
-  public <V> V acceptScopingVisitor(BindingScopingVisitor<V> visitor) {
-    return scoping.acceptVisitor(visitor);
-  }
+    @Override
+    public Provider<T> getProvider() {
+        if (provider == null) {
+            if (injector == null) {
+                throw new UnsupportedOperationException("getProvider() not supported for module bindings");
+            }
 
-  protected BindingImpl<T> withScoping(Scoping scoping) {
-    throw new AssertionError();
-  }
+            provider = injector.getProvider(key);
+        }
+        return provider;
+    }
 
-  protected BindingImpl<T> withKey(Key<T> key) {
-    throw new AssertionError();
-  }
+    public InternalFactory<? extends T> getInternalFactory() {
+        return internalFactory;
+    }
 
-  @Override
-  public String toString() {
-    return MoreObjects.toStringHelper(Binding.class)
-        .add("key", key)
-        .add("scope", scoping)
-        .add("source", source)
-        .toString();
-  }
+    public Scoping getScoping() {
+        return scoping;
+    }
 
-  public InjectorImpl getInjector() {
-    return injector;
-  }
+    /**
+     * Is this a constant binding? This returns true for constant bindings as well as toInstance()
+     * bindings.
+     */
+    public boolean isConstant() {
+        return this instanceof InstanceBinding;
+    }
+
+    @Override
+    public <V> V acceptVisitor(ElementVisitor<V> visitor) {
+        return visitor.visit(this);
+    }
+
+    @Override
+    public <V> V acceptScopingVisitor(BindingScopingVisitor<V> visitor) {
+        return scoping.acceptVisitor(visitor);
+    }
+
+    protected BindingImpl<T> withScoping(Scoping scoping) {
+        throw new AssertionError();
+    }
+
+    protected BindingImpl<T> withKey(Key<T> key) {
+        throw new AssertionError();
+    }
+
+    @Override
+    public String toString() {
+        return MoreObjects.toStringHelper(Binding.class)
+                .add("key", key)
+                .add("scope", scoping)
+                .add("source", source)
+                .toString();
+    }
+
+    public InjectorImpl getInjector() {
+        return injector;
+    }
 }

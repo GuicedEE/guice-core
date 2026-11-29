@@ -30,10 +30,10 @@ import com.google.inject.Provider;
  */
 public interface ProviderBinding<T extends Provider<?>> extends Binding<T> {
 
-  /**
-   * Returns the key whose binding is used to {@link Provider#get provide instances}. That binding
-   * can be retrieved from an injector using {@link com.google.inject.Injector#getBinding(Key)
-   * Injector.getBinding(providedKey)}
-   */
-  Key<?> getProvidedKey();
+    /**
+     * Returns the key whose binding is used to {@link Provider#get provide instances}. That binding
+     * can be retrieved from an injector using {@link com.google.inject.Injector#getBinding(Key)
+     * Injector.getBinding(providedKey)}
+     */
+    Key<?> getProvidedKey();
 }

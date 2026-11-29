@@ -28,24 +28,24 @@ import com.google.inject.Inject;
  * @since 4.0
  */
 public final class RequireAtInjectOnConstructorsOption implements Element {
-  private final Object source;
+    private final Object source;
 
-  RequireAtInjectOnConstructorsOption(Object source) {
-    this.source = checkNotNull(source, "source");
-  }
+    RequireAtInjectOnConstructorsOption(Object source) {
+        this.source = checkNotNull(source, "source");
+    }
 
-  @Override
-  public Object getSource() {
-    return source;
-  }
+    @Override
+    public Object getSource() {
+        return source;
+    }
 
-  @Override
-  public void applyTo(Binder binder) {
-    binder.withSource(getSource()).requireAtInjectOnConstructors();
-  }
+    @Override
+    public void applyTo(Binder binder) {
+        binder.withSource(getSource()).requireAtInjectOnConstructors();
+    }
 
-  @Override
-  public <T> T acceptVisitor(ElementVisitor<T> visitor) {
-    return visitor.visit(this);
-  }
+    @Override
+    public <T> T acceptVisitor(ElementVisitor<T> visitor) {
+        return visitor.visit(this);
+    }
 }

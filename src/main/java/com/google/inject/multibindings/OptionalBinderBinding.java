@@ -39,47 +39,47 @@ import java.util.Set;
  */
 public interface OptionalBinderBinding<T> {
 
-  /** Returns the {@link Key} for this binding. */
-  Key<T> getKey();
+    /** Returns the {@link Key} for this binding. */
+    Key<T> getKey();
 
-  /**
-   * Returns the keys of other bindings that represent this OptionalBinder. This will return an
-   * entry for {@code Optional<com.google.inject.Provider<V>>} and {@code
-   * Optional<Provider<V>>}.
-   *
-   * @since 4.2.3
-   */
-  Set<Key<?>> getAlternateKeys();
+    /**
+     * Returns the keys of other bindings that represent this OptionalBinder. This will return an
+     * entry for {@code Optional<com.google.inject.Provider<V>>} and {@code
+     * Optional<Provider<V>>}.
+     *
+     * @since 4.2.3
+     */
+    Set<Key<?>> getAlternateKeys();
 
-  /**
-   * Returns the default binding (set by {@link OptionalBinder#setDefault}) if one exists or null if
-   * no default binding is set. This will throw {@link UnsupportedOperationException} if it is
-   * called on an element retrieved from {@link Elements#getElements}.
-   *
-   * <p>The Binding's type will always match the type Optional's generic type. For example, if
-   * getKey returns a key of {@code Optional<String>}, then this will always return a {@code
-   * Binding<String>}.
-   */
-  Binding<?> getDefaultBinding();
+    /**
+     * Returns the default binding (set by {@link OptionalBinder#setDefault}) if one exists or null if
+     * no default binding is set. This will throw {@link UnsupportedOperationException} if it is
+     * called on an element retrieved from {@link Elements#getElements}.
+     *
+     * <p>The Binding's type will always match the type Optional's generic type. For example, if
+     * getKey returns a key of {@code Optional<String>}, then this will always return a {@code
+     * Binding<String>}.
+     */
+    Binding<?> getDefaultBinding();
 
-  /**
-   * Returns the actual binding (set by {@link OptionalBinder#setBinding}) or null if not set. This
-   * will throw {@link UnsupportedOperationException} if it is called on an element retrieved from
-   * {@link Elements#getElements}.
-   *
-   * <p>The Binding's type will always match the type Optional's generic type. For example, if
-   * getKey returns a key of {@code Optional<String>}, then this will always return a {@code
-   * Binding<String>}.
-   */
-  Binding<?> getActualBinding();
+    /**
+     * Returns the actual binding (set by {@link OptionalBinder#setBinding}) or null if not set. This
+     * will throw {@link UnsupportedOperationException} if it is called on an element retrieved from
+     * {@link Elements#getElements}.
+     *
+     * <p>The Binding's type will always match the type Optional's generic type. For example, if
+     * getKey returns a key of {@code Optional<String>}, then this will always return a {@code
+     * Binding<String>}.
+     */
+    Binding<?> getActualBinding();
 
-  /**
-   * Returns true if this OptionalBinder contains the given Element in order to build the optional
-   * binding or uses the given Element in order to support building and injecting its data. This
-   * will work for OptionalBinderBinding retrieved from an injector and {@link
-   * Elements#getElements}. Usually this is only necessary if you are working with elements
-   * retrieved from modules (without an Injector), otherwise {@link #getDefaultBinding} and {@link
-   * #getActualBinding} are better options.
-   */
-  boolean containsElement(Element element);
+    /**
+     * Returns true if this OptionalBinder contains the given Element in order to build the optional
+     * binding or uses the given Element in order to support building and injecting its data. This
+     * will work for OptionalBinderBinding retrieved from an injector and {@link
+     * Elements#getElements}. Usually this is only necessary if you are working with elements
+     * retrieved from modules (without an Injector), otherwise {@link #getDefaultBinding} and {@link
+     * #getActualBinding} are better options.
+     */
+    boolean containsElement(Element element);
 }

@@ -31,18 +31,18 @@ import org.aopalliance.intercept.MethodInterceptor;
  */
 interface ConstructionProxy<T> {
 
-  /** Constructs an instance of {@code T} for the given arguments. */
-  T newInstance(Object... arguments) throws InvocationTargetException;
+    /** Constructs an instance of {@code T} for the given arguments. */
+    T newInstance(Object... arguments) throws InvocationTargetException;
 
-  /** Returns the injection point for this constructor. */
-  InjectionPoint getInjectionPoint();
+    /** Returns the injection point for this constructor. */
+    InjectionPoint getInjectionPoint();
 
-  /**
-   * Returns the injected constructor. If the injected constructor is synthetic (such as generated
-   * code for method interception), the natural constructor is returned.
-   */
-  Constructor<T> getConstructor();
+    /**
+     * Returns the injected constructor. If the injected constructor is synthetic (such as generated
+     * code for method interception), the natural constructor is returned.
+     */
+    Constructor<T> getConstructor();
 
-  /** Returns the interceptors applied to each method, in order of invocation. */
-  ImmutableMap<Method, List<MethodInterceptor>> getMethodInterceptors();
+    /** Returns the interceptors applied to each method, in order of invocation. */
+    ImmutableMap<Method, List<MethodInterceptor>> getMethodInterceptors();
 }

@@ -30,35 +30,34 @@ import java.lang.annotation.Annotation;
  */
 final class ScopeBindingProcessor extends AbstractProcessor {
 
-  ScopeBindingProcessor(Errors errors) {
-    super(errors);
-  }
-
-  @Override
-  public Boolean visit(ScopeBinding command) {
-    Scope scope = checkNotNull(command.getScope(), "scope");
-    Class<? extends Annotation> annotationType =
-        checkNotNull(command.getAnnotationType(), "annotation type");
-
-    if (!Annotations.isScopeAnnotation(annotationType)) {
-      errors.missingScopeAnnotation(annotationType);
-      // Go ahead and bind anyway so we don't get collateral errors.
+    ScopeBindingProcessor(Errors errors) {
+        super(errors);
     }
 
-    if (!Annotations.isRetainedAtRuntime(annotationType)) {
-      errors.missingRuntimeRetention(annotationType);
-      // Go ahead and bind anyway so we don't get collateral errors.
-    }
+    @Override
+    public Boolean visit(ScopeBinding command) {
+        Scope scope = checkNotNull(command.getScope(), "scope");
+        Class<? extends Annotation> annotationType = checkNotNull(command.getAnnotationType(), "annotation type");
 
-    ScopeBinding existing = injector.getBindingData().getScopeBinding(annotationType);
-    if (existing != null) {
-      if (!scope.equals(existing.getScope())) {
-        errors.duplicateScopes(existing, annotationType, scope);
-      }
-    } else {
-      injector.getBindingData().putScopeBinding(annotationType, command);
-    }
+        if (!Annotations.isScopeAnnotation(annotationType)) {
+            errors.missingScopeAnnotation(annotationType);
+            // Go ahead and bind anyway so we don't get collateral errors.
+        }
 
-    return true;
-  }
+        if (!Annotations.isRetainedAtRuntime(annotationType)) {
+            errors.missingRuntimeRetention(annotationType);
+            // Go ahead and bind anyway so we don't get collateral errors.
+        }
+
+        ScopeBinding existing = injector.getBindingData().getScopeBinding(annotationType);
+        if (existing != null) {
+            if (!scope.equals(existing.getScope())) {
+                errors.duplicateScopes(existing, annotationType, scope);
+            }
+        } else {
+            injector.getBindingData().putScopeBinding(annotationType, command);
+        }
+
+        return true;
+    }
 }

@@ -25,13 +25,13 @@ import com.google.inject.spi.ModuleAnnotatedMethodScannerBinding;
  */
 final class ModuleAnnotatedMethodScannerProcessor extends AbstractProcessor {
 
-  ModuleAnnotatedMethodScannerProcessor(Errors errors) {
-    super(errors);
-  }
+    ModuleAnnotatedMethodScannerProcessor(Errors errors) {
+        super(errors);
+    }
 
-  @Override
-  public Boolean visit(ModuleAnnotatedMethodScannerBinding command) {
-    injector.getBindingData().addScanner(command);
-    return true;
-  }
+    @Override
+    public Boolean visit(ModuleAnnotatedMethodScannerBinding command) {
+        injector.getBindingData().addScanner(command);
+        return true;
+    }
 }

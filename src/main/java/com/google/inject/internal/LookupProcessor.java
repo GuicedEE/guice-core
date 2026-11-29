@@ -29,35 +29,34 @@ import com.google.inject.spi.ProviderLookup;
  */
 final class LookupProcessor extends AbstractProcessor {
 
-  LookupProcessor(Errors errors) {
-    super(errors);
-  }
-
-  @Override
-  public <T> Boolean visit(MembersInjectorLookup<T> lookup) {
-    try {
-      MembersInjector<T> membersInjector =
-          injector.membersInjectorStore.get(lookup.getType(), errors);
-      lookup.initializeDelegate(membersInjector);
-      injector.getBindingData().putMembersInjectorLookup(lookup);
-    } catch (ErrorsException e) {
-      errors.merge(e.getErrors()); // TODO: source
+    LookupProcessor(Errors errors) {
+        super(errors);
     }
 
-    return true;
-  }
+    @Override
+    public <T> Boolean visit(MembersInjectorLookup<T> lookup) {
+        try {
+            MembersInjector<T> membersInjector = injector.membersInjectorStore.get(lookup.getType(), errors);
+            lookup.initializeDelegate(membersInjector);
+            injector.getBindingData().putMembersInjectorLookup(lookup);
+        } catch (ErrorsException e) {
+            errors.merge(e.getErrors()); // TODO: source
+        }
 
-  @Override
-  public <T> Boolean visit(ProviderLookup<T> lookup) {
-    // ensure the provider can be created
-    try {
-      Provider<T> provider = injector.getProviderOrThrow(lookup.getDependency(), errors);
-      lookup.initializeDelegate(provider);
-      injector.getBindingData().putProviderLookup(lookup);
-    } catch (ErrorsException e) {
-      errors.merge(e.getErrors()); // TODO: source
+        return true;
     }
 
-    return true;
-  }
+    @Override
+    public <T> Boolean visit(ProviderLookup<T> lookup) {
+        // ensure the provider can be created
+        try {
+            Provider<T> provider = injector.getProviderOrThrow(lookup.getDependency(), errors);
+            lookup.initializeDelegate(provider);
+            injector.getBindingData().putProviderLookup(lookup);
+        } catch (ErrorsException e) {
+            errors.merge(e.getErrors()); // TODO: source
+        }
+
+        return true;
+    }
 }

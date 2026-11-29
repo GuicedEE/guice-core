@@ -35,41 +35,41 @@ import java.util.Set;
  */
 @Deprecated
 public class MultibindingsScanner {
-  private MultibindingsScanner() {}
+    private MultibindingsScanner() {}
 
-  /**
-   * Returns a module that, when installed, will scan all modules for methods with the annotations
-   * {@literal @}{@link ProvidesIntoMap}, {@literal @}{@link ProvidesIntoSet}, and
-   * {@literal @}{@link ProvidesIntoOptional}.
-   *
-   * <p>This is a convenience method, equivalent to doing {@code
-   * binder().scanModulesForAnnotatedMethods(MultibindingsScanner.scanner())}.
-   *
-   * @deprecated This functionality is now installed by default. All references/installations can be
-   *     eliminated.
-   */
-  @Deprecated
-  public static Module asModule() {
-    return Modules.EMPTY_MODULE;
-  }
+    /**
+     * Returns a module that, when installed, will scan all modules for methods with the annotations
+     * {@literal @}{@link ProvidesIntoMap}, {@literal @}{@link ProvidesIntoSet}, and
+     * {@literal @}{@link ProvidesIntoOptional}.
+     *
+     * <p>This is a convenience method, equivalent to doing {@code
+     * binder().scanModulesForAnnotatedMethods(MultibindingsScanner.scanner())}.
+     *
+     * @deprecated This functionality is now installed by default. All references/installations can be
+     *     eliminated.
+     */
+    @Deprecated
+    public static Module asModule() {
+        return Modules.EMPTY_MODULE;
+    }
 
-  /**
-   * @deprecated This method returns an empty scanner since the preexisting functionality is
-   *     installed by default.
-   */
-  @Deprecated
-  public static ModuleAnnotatedMethodScanner scanner() {
-    return new ModuleAnnotatedMethodScanner() {
-      @Override
-      public Set<? extends Class<? extends Annotation>> annotationClasses() {
-        return ImmutableSet.of();
-      }
+    /**
+     * @deprecated This method returns an empty scanner since the preexisting functionality is
+     *     installed by default.
+     */
+    @Deprecated
+    public static ModuleAnnotatedMethodScanner scanner() {
+        return new ModuleAnnotatedMethodScanner() {
+            @Override
+            public Set<? extends Class<? extends Annotation>> annotationClasses() {
+                return ImmutableSet.of();
+            }
 
-      @Override
-      public <T> Key<T> prepareMethod(
-          Binder binder, Annotation annotation, Key<T> key, InjectionPoint injectionPoint) {
-        throw new IllegalStateException("Unexpected annotation: " + annotation);
-      }
-    };
-  }
+            @Override
+            public <T> Key<T> prepareMethod(
+                    Binder binder, Annotation annotation, Key<T> key, InjectionPoint injectionPoint) {
+                throw new IllegalStateException("Unexpected annotation: " + annotation);
+            }
+        };
+    }
 }

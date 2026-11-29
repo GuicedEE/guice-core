@@ -30,111 +30,109 @@ import java.util.Set;
  */
 final class ProvisionListenerStackCallback<T> {
 
-  private static final ProvisionListener[] EMPTY_LISTENER = new ProvisionListener[0];
+    private static final ProvisionListener[] EMPTY_LISTENER = new ProvisionListener[0];
 
-  @SuppressWarnings({"rawtypes", "unchecked"})
-  private static final ProvisionListenerStackCallback<?> EMPTY_CALLBACK =
-      new ProvisionListenerStackCallback(null /* unused, so ok */, ImmutableList.of());
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static final ProvisionListenerStackCallback<?> EMPTY_CALLBACK =
+            new ProvisionListenerStackCallback(null /* unused, so ok */, ImmutableList.of());
 
-  private final ProvisionListener[] listeners;
-  private final Binding<T> binding;
+    private final ProvisionListener[] listeners;
+    private final Binding<T> binding;
 
-  @SuppressWarnings("unchecked")
-  public static <T> ProvisionListenerStackCallback<T> emptyListener() {
-    return (ProvisionListenerStackCallback<T>) EMPTY_CALLBACK;
-  }
-
-  public ProvisionListenerStackCallback(Binding<T> binding, List<ProvisionListener> listeners) {
-    this.binding = binding;
-    if (listeners.isEmpty()) {
-      this.listeners = EMPTY_LISTENER;
-    } else {
-      Set<ProvisionListener> deDuplicated = Sets.newLinkedHashSet(listeners);
-      this.listeners = deDuplicated.toArray(new ProvisionListener[deDuplicated.size()]);
-    }
-  }
-
-  public boolean hasListeners() {
-    return listeners.length > 0;
-  }
-
-  public T provision(InternalContext context, ProvisionCallback<T> callable)
-      throws InternalProvisionException {
-    Provision provision = new Provision(callable);
-    RuntimeException caught = null;
-    try {
-      provision.provision();
-    } catch (RuntimeException t) {
-      caught = t;
+    @SuppressWarnings("unchecked")
+    public static <T> ProvisionListenerStackCallback<T> emptyListener() {
+        return (ProvisionListenerStackCallback<T>) EMPTY_CALLBACK;
     }
 
-    if (provision.exceptionDuringProvision != null) {
-      throw provision.exceptionDuringProvision;
-    } else if (caught != null) {
-      Object listener =
-          provision.erredListener != null ? provision.erredListener.getClass() : "(unknown)";
-      throw InternalProvisionException.errorInUserCode(
-          ErrorId.OTHER,
-          caught,
-          "Error notifying ProvisionListener %s of %s.\n Reason: %s",
-          listener,
-          binding.getKey(),
-          caught);
-    } else {
-      return provision.result;
-    }
-  }
-
-  // TODO(sameb): Can this be more InternalFactory-like?
-  public interface ProvisionCallback<T> {
-    public T call() throws InternalProvisionException;
-  }
-
-  private class Provision extends ProvisionListener.ProvisionInvocation<T> {
-    final ProvisionCallback<T> callable;
-    int index = -1;
-    T result;
-    InternalProvisionException exceptionDuringProvision;
-    ProvisionListener erredListener;
-
-    public Provision(ProvisionCallback<T> callable) {
-      this.callable = callable;
+    public ProvisionListenerStackCallback(Binding<T> binding, List<ProvisionListener> listeners) {
+        this.binding = binding;
+        if (listeners.isEmpty()) {
+            this.listeners = EMPTY_LISTENER;
+        } else {
+            Set<ProvisionListener> deDuplicated = Sets.newLinkedHashSet(listeners);
+            this.listeners = deDuplicated.toArray(new ProvisionListener[deDuplicated.size()]);
+        }
     }
 
-    @Override
-    public T provision() {
-      index++;
-      if (index == listeners.length) {
+    public boolean hasListeners() {
+        return listeners.length > 0;
+    }
+
+    public T provision(InternalContext context, ProvisionCallback<T> callable) throws InternalProvisionException {
+        Provision provision = new Provision(callable);
+        RuntimeException caught = null;
         try {
-          result = callable.call();
-        } catch (InternalProvisionException ipe) {
-          exceptionDuringProvision = ipe;
-          throw ipe.toProvisionException();
+            provision.provision();
+        } catch (RuntimeException t) {
+            caught = t;
         }
-      } else if (index < listeners.length) {
-        int currentIdx = index;
-        try {
-          listeners[index].onProvision(this);
-        } catch (RuntimeException re) {
-          erredListener = listeners[currentIdx];
-          throw re;
+
+        if (provision.exceptionDuringProvision != null) {
+            throw provision.exceptionDuringProvision;
+        } else if (caught != null) {
+            Object listener = provision.erredListener != null ? provision.erredListener.getClass() : "(unknown)";
+            throw InternalProvisionException.errorInUserCode(
+                    ErrorId.OTHER,
+                    caught,
+                    "Error notifying ProvisionListener %s of %s.\n Reason: %s",
+                    listener,
+                    binding.getKey(),
+                    caught);
+        } else {
+            return provision.result;
         }
-        if (currentIdx == index) {
-          // Our listener didn't provision -- do it for them.
-          provision();
-        }
-      } else {
-        throw new IllegalStateException("Already provisioned in this listener.");
-      }
-      return result;
     }
 
-    @Override
-    public Binding<T> getBinding() {
-      // TODO(sameb): Because so many places cast directly to BindingImpl & subclasses,
-      // we can't decorate this to prevent calling getProvider().get(), which means
-      // if someone calls that they'll get strange errors.
-      return binding;
+    // TODO(sameb): Can this be more InternalFactory-like?
+    public interface ProvisionCallback<T> {
+        public T call() throws InternalProvisionException;
     }
-  }
+
+    private class Provision extends ProvisionListener.ProvisionInvocation<T> {
+        final ProvisionCallback<T> callable;
+        int index = -1;
+        T result;
+        InternalProvisionException exceptionDuringProvision;
+        ProvisionListener erredListener;
+
+        public Provision(ProvisionCallback<T> callable) {
+            this.callable = callable;
+        }
+
+        @Override
+        public T provision() {
+            index++;
+            if (index == listeners.length) {
+                try {
+                    result = callable.call();
+                } catch (InternalProvisionException ipe) {
+                    exceptionDuringProvision = ipe;
+                    throw ipe.toProvisionException();
+                }
+            } else if (index < listeners.length) {
+                int currentIdx = index;
+                try {
+                    listeners[index].onProvision(this);
+                } catch (RuntimeException re) {
+                    erredListener = listeners[currentIdx];
+                    throw re;
+                }
+                if (currentIdx == index) {
+                    // Our listener didn't provision -- do it for them.
+                    provision();
+                }
+            } else {
+                throw new IllegalStateException("Already provisioned in this listener.");
+            }
+            return result;
+        }
+
+        @Override
+        public Binding<T> getBinding() {
+            // TODO(sameb): Because so many places cast directly to BindingImpl & subclasses,
+            // we can't decorate this to prevent calling getProvider().get(), which means
+            // if someone calls that they'll get strange errors.
+            return binding;
+        }
+    }
 }

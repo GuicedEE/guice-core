@@ -20,55 +20,53 @@ import com.google.inject.spi.Dependency;
 
 /** Resolves a single parameter, to be used in a constructor or method invocation. */
 final class SingleParameterInjector<T> {
-  private static final Object[] NO_ARGUMENTS = {};
+    private static final Object[] NO_ARGUMENTS = {};
 
-  private final Dependency<T> dependency;
+    private final Dependency<T> dependency;
 
-  private final Object source;
+    private final Object source;
 
-  private final InternalFactory<? extends T> factory;
+    private final InternalFactory<? extends T> factory;
 
-  SingleParameterInjector(Dependency<T> dependency, BindingImpl<? extends T> binding) {
-    this(dependency, binding.getInternalFactory(), binding.getSource());
-  }
-
-  SingleParameterInjector(Dependency<T> dependency, InternalFactory<? extends T> factory) {
-    this(dependency, factory, dependency);
-  }
-
-  private SingleParameterInjector(
-      Dependency<T> dependency, InternalFactory<? extends T> factory, Object source) {
-    this.dependency = dependency;
-    this.source = source;
-    this.factory = factory;
-  }
-
-  T inject(InternalContext context) throws InternalProvisionException {
-    Dependency<T> localDependency = dependency;
-    try {
-      return factory.get(context, localDependency, false);
-    } catch (InternalProvisionException ipe) {
-      throw ipe.addSource(localDependency);
-    }
-  }
-
-  // TODO(lukes): inline into callers to decrease stack depth
-
-  /** Returns an array of parameter values. */
-  static Object[] getAll(InternalContext context, SingleParameterInjector<?>[] parameterInjectors)
-      throws InternalProvisionException {
-    if (parameterInjectors == null) {
-      return NO_ARGUMENTS;
+    SingleParameterInjector(Dependency<T> dependency, BindingImpl<? extends T> binding) {
+        this(dependency, binding.getInternalFactory(), binding.getSource());
     }
 
-    int size = parameterInjectors.length;
-    Object[] parameters = new Object[size];
-
-    // optimization: use manual for/each to save allocating an iterator here
-    for (int i = 0; i < size; i++) {
-      parameters[i] = parameterInjectors[i].inject(context);
+    SingleParameterInjector(Dependency<T> dependency, InternalFactory<? extends T> factory) {
+        this(dependency, factory, dependency);
     }
-    return parameters;
-  }
+
+    private SingleParameterInjector(Dependency<T> dependency, InternalFactory<? extends T> factory, Object source) {
+        this.dependency = dependency;
+        this.source = source;
+        this.factory = factory;
+    }
+
+    T inject(InternalContext context) throws InternalProvisionException {
+        Dependency<T> localDependency = dependency;
+        try {
+            return factory.get(context, localDependency, false);
+        } catch (InternalProvisionException ipe) {
+            throw ipe.addSource(localDependency);
+        }
+    }
+
+    // TODO(lukes): inline into callers to decrease stack depth
+
+    /** Returns an array of parameter values. */
+    static Object[] getAll(InternalContext context, SingleParameterInjector<?>[] parameterInjectors)
+            throws InternalProvisionException {
+        if (parameterInjectors == null) {
+            return NO_ARGUMENTS;
+        }
+
+        int size = parameterInjectors.length;
+        Object[] parameters = new Object[size];
+
+        // optimization: use manual for/each to save allocating an iterator here
+        for (int i = 0; i < size; i++) {
+            parameters[i] = parameterInjectors[i].inject(context);
+        }
+        return parameters;
+    }
 }
-

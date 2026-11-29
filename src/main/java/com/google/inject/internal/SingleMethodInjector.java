@@ -25,71 +25,69 @@ import java.util.function.BiFunction;
 
 /** Invokes an injectable method. */
 final class SingleMethodInjector implements SingleMemberInjector {
-  private final MethodInvoker methodInvoker;
-  private final SingleParameterInjector<?>[] parameterInjectors;
-  private final InjectionPoint injectionPoint;
+    private final MethodInvoker methodInvoker;
+    private final SingleParameterInjector<?>[] parameterInjectors;
+    private final InjectionPoint injectionPoint;
 
-  SingleMethodInjector(InjectorImpl injector, InjectionPoint injectionPoint, Errors errors)
-      throws ErrorsException {
-    this.injectionPoint = injectionPoint;
-    final Method method = (Method) injectionPoint.getMember();
-    methodInvoker = createMethodInvoker(method);
-    parameterInjectors = injector.getParametersInjectors(injectionPoint.getDependencies(), errors);
-  }
+    SingleMethodInjector(InjectorImpl injector, InjectionPoint injectionPoint, Errors errors) throws ErrorsException {
+        this.injectionPoint = injectionPoint;
+        final Method method = (Method) injectionPoint.getMember();
+        methodInvoker = createMethodInvoker(method);
+        parameterInjectors = injector.getParametersInjectors(injectionPoint.getDependencies(), errors);
+    }
 
-  private MethodInvoker createMethodInvoker(final Method method) {
-    if (InternalFlags.isBytecodeGenEnabled()) {
-      try {
-        BiFunction<Object, Object[], Object> fastMethod = BytecodeGen.fastMethod(method);
-        if (fastMethod != null) {
-          return new MethodInvoker() {
+    private MethodInvoker createMethodInvoker(final Method method) {
+        if (InternalFlags.isBytecodeGenEnabled()) {
+            try {
+                BiFunction<Object, Object[], Object> fastMethod = BytecodeGen.fastMethod(method);
+                if (fastMethod != null) {
+                    return new MethodInvoker() {
+                        @Override
+                        public Object invoke(Object target, Object... parameters) throws InvocationTargetException {
+                            try {
+                                return fastMethod.apply(target, parameters);
+                            } catch (Throwable e) {
+                                throw new InvocationTargetException(e); // match JDK reflection behaviour
+                            }
+                        }
+                    };
+                }
+            } catch (Exception | LinkageError e) {
+                /* fall-through */
+            }
+        }
+
+        int modifiers = method.getModifiers();
+        if (!Modifier.isPublic(modifiers)
+                || !Modifier.isPublic(method.getDeclaringClass().getModifiers())) {
+            method.setAccessible(true);
+        }
+
+        return new MethodInvoker() {
             @Override
             public Object invoke(Object target, Object... parameters)
-                throws InvocationTargetException {
-              try {
-                return fastMethod.apply(target, parameters);
-              } catch (Throwable e) {
-                throw new InvocationTargetException(e); // match JDK reflection behaviour
-              }
+                    throws IllegalAccessException, InvocationTargetException {
+                return method.invoke(target, parameters);
             }
-          };
+        };
+    }
+
+    @Override
+    public InjectionPoint getInjectionPoint() {
+        return injectionPoint;
+    }
+
+    @Override
+    public void inject(InternalContext context, Object o) throws InternalProvisionException {
+        Object[] parameters = SingleParameterInjector.getAll(context, parameterInjectors);
+
+        try {
+            methodInvoker.invoke(o, parameters);
+        } catch (IllegalAccessException e) {
+            throw new AssertionError(e); // a security manager is blocking us, we're hosed
+        } catch (InvocationTargetException userException) {
+            Throwable cause = userException.getCause() != null ? userException.getCause() : userException;
+            throw InternalProvisionException.errorInjectingMethod(cause).addSource(injectionPoint);
         }
-      } catch (Exception | LinkageError e) {
-        /* fall-through */
-      }
     }
-
-    int modifiers = method.getModifiers();
-    if (!Modifier.isPublic(modifiers)
-        || !Modifier.isPublic(method.getDeclaringClass().getModifiers())) {
-      method.setAccessible(true);
-    }
-
-    return new MethodInvoker() {
-      @Override
-      public Object invoke(Object target, Object... parameters)
-          throws IllegalAccessException, InvocationTargetException {
-        return method.invoke(target, parameters);
-      }
-    };
-  }
-
-  @Override
-  public InjectionPoint getInjectionPoint() {
-    return injectionPoint;
-  }
-
-  @Override
-  public void inject(InternalContext context, Object o) throws InternalProvisionException {
-    Object[] parameters = SingleParameterInjector.getAll(context, parameterInjectors);
-
-    try {
-      methodInvoker.invoke(o, parameters);
-    } catch (IllegalAccessException e) {
-      throw new AssertionError(e); // a security manager is blocking us, we're hosed
-    } catch (InvocationTargetException userException) {
-      Throwable cause = userException.getCause() != null ? userException.getCause() : userException;
-      throw InternalProvisionException.errorInjectingMethod(cause).addSource(injectionPoint);
-    }
-  }
 }

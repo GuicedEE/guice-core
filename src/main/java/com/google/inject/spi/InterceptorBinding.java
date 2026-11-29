@@ -42,51 +42,48 @@ import org.aopalliance.intercept.MethodInterceptor;
  * @since 2.0
  */
 public final class InterceptorBinding implements Element {
-  private final Object source;
-  private final Matcher<? super Class<?>> classMatcher;
-  private final Matcher<? super Method> methodMatcher;
-  private final ImmutableList<MethodInterceptor> interceptors;
+    private final Object source;
+    private final Matcher<? super Class<?>> classMatcher;
+    private final Matcher<? super Method> methodMatcher;
+    private final ImmutableList<MethodInterceptor> interceptors;
 
-  InterceptorBinding(
-      Object source,
-      Matcher<? super Class<?>> classMatcher,
-      Matcher<? super Method> methodMatcher,
-      MethodInterceptor[] interceptors) {
-    this.source = checkNotNull(source, "source");
-    this.classMatcher = checkNotNull(classMatcher, "classMatcher");
-    this.methodMatcher = checkNotNull(methodMatcher, "methodMatcher");
-    this.interceptors = ImmutableList.copyOf(interceptors);
-  }
+    InterceptorBinding(
+            Object source,
+            Matcher<? super Class<?>> classMatcher,
+            Matcher<? super Method> methodMatcher,
+            MethodInterceptor[] interceptors) {
+        this.source = checkNotNull(source, "source");
+        this.classMatcher = checkNotNull(classMatcher, "classMatcher");
+        this.methodMatcher = checkNotNull(methodMatcher, "methodMatcher");
+        this.interceptors = ImmutableList.copyOf(interceptors);
+    }
 
-  @Override
-  public Object getSource() {
-    return source;
-  }
+    @Override
+    public Object getSource() {
+        return source;
+    }
 
-  public Matcher<? super Class<?>> getClassMatcher() {
-    return classMatcher;
-  }
+    public Matcher<? super Class<?>> getClassMatcher() {
+        return classMatcher;
+    }
 
-  public Matcher<? super Method> getMethodMatcher() {
-    return methodMatcher;
-  }
+    public Matcher<? super Method> getMethodMatcher() {
+        return methodMatcher;
+    }
 
-  public List<MethodInterceptor> getInterceptors() {
-    return interceptors;
-  }
+    public List<MethodInterceptor> getInterceptors() {
+        return interceptors;
+    }
 
-  @Override
-  public <T> T acceptVisitor(ElementVisitor<T> visitor) {
-    return visitor.visit(this);
-  }
+    @Override
+    public <T> T acceptVisitor(ElementVisitor<T> visitor) {
+        return visitor.visit(this);
+    }
 
-  @Override
-  public void applyTo(Binder binder) {
-    binder
-        .withSource(getSource())
-        .bindInterceptor(
-            classMatcher,
-            methodMatcher,
-            interceptors.toArray(new MethodInterceptor[interceptors.size()]));
-  }
+    @Override
+    public void applyTo(Binder binder) {
+        binder.withSource(getSource())
+                .bindInterceptor(
+                        classMatcher, methodMatcher, interceptors.toArray(new MethodInterceptor[interceptors.size()]));
+    }
 }

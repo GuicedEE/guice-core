@@ -50,19 +50,19 @@ import java.lang.annotation.Target;
 @Retention(RUNTIME)
 @Keep
 public @interface ProvidesIntoOptional {
-  /**
-   * Specifies whether the binding is a default or actual binding.
-   *
-   * @since 4.0
-   */
-  enum Type {
-    /** Corresponds to {@link OptionalBinder#setBinding}. */
-    ACTUAL,
+    /**
+     * Specifies whether the binding is a default or actual binding.
+     *
+     * @since 4.0
+     */
+    enum Type {
+        /** Corresponds to {@link OptionalBinder#setBinding}. */
+        ACTUAL,
 
-    /** Corresponds to {@link OptionalBinder#setDefault}. */
-    DEFAULT
-  }
+        /** Corresponds to {@link OptionalBinder#setDefault}. */
+        DEFAULT
+    }
 
-  /** Specifies if the binding is for the actual or default value. */
-  Type value();
+    /** Specifies if the binding is for the actual or default value. */
+    Type value();
 }

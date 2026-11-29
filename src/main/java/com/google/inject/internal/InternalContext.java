@@ -27,76 +27,74 @@ import java.util.IdentityHashMap;
  */
 final class InternalContext implements AutoCloseable {
 
-  private final InjectorOptions options;
+    private final InjectorOptions options;
 
-  private final IdentityHashMap<Object, ConstructionContext<?>> constructionContexts =
-      new IdentityHashMap<>();
+    private final IdentityHashMap<Object, ConstructionContext<?>> constructionContexts = new IdentityHashMap<>();
 
-  /** Keeps track of the type that is currently being requested for injection. */
-  private Dependency<?> dependency;
+    /** Keeps track of the type that is currently being requested for injection. */
+    private Dependency<?> dependency;
 
-  /**
-   * The number of times {@link #enter()} has been called + 1 for initial construction. This value
-   * is decremented when {@link #exit()} is called.
-   */
-  private int enterCount;
+    /**
+     * The number of times {@link #enter()} has been called + 1 for initial construction. This value
+     * is decremented when {@link #exit()} is called.
+     */
+    private int enterCount;
 
-  /**
-   * A single element array to clear when the {@link #enterCount} hits {@code 0}.
-   *
-   * <p>This is the value stored in the {@code InjectorImpl.localContext} thread local.
-   */
-  private final Object[] toClear;
+    /**
+     * A single element array to clear when the {@link #enterCount} hits {@code 0}.
+     *
+     * <p>This is the value stored in the {@code InjectorImpl.localContext} thread local.
+     */
+    private final Object[] toClear;
 
-  InternalContext(InjectorOptions options, Object[] toClear) {
-    this.options = options;
-    this.toClear = toClear;
-    this.enterCount = 1;
-  }
-
-  /** Should only be called by InjectorImpl.enterContext(). */
-  void enter() {
-    enterCount++;
-  }
-
-  /** Should be called any any method that received an instance via InjectorImpl.enterContext(). */
-  @Override
-  public void close() {
-    int newCount = --enterCount;
-    if (newCount < 0) {
-      throw new IllegalStateException("Called close() too many times");
+    InternalContext(InjectorOptions options, Object[] toClear) {
+        this.options = options;
+        this.toClear = toClear;
+        this.enterCount = 1;
     }
-    if (newCount == 0) {
-      toClear[0] = null;
+
+    /** Should only be called by InjectorImpl.enterContext(). */
+    void enter() {
+        enterCount++;
     }
-  }
 
-  InjectorOptions getInjectorOptions() {
-    return options;
-  }
-
-  @SuppressWarnings("unchecked")
-  <T> ConstructionContext<T> getConstructionContext(Object key) {
-    ConstructionContext<T> constructionContext =
-        (ConstructionContext<T>) constructionContexts.get(key);
-    if (constructionContext == null) {
-      constructionContext = new ConstructionContext<>();
-      constructionContexts.put(key, constructionContext);
+    /** Should be called any any method that received an instance via InjectorImpl.enterContext(). */
+    @Override
+    public void close() {
+        int newCount = --enterCount;
+        if (newCount < 0) {
+            throw new IllegalStateException("Called close() too many times");
+        }
+        if (newCount == 0) {
+            toClear[0] = null;
+        }
     }
-    return constructionContext;
-  }
 
-  Dependency<?> getDependency() {
-    return dependency;
-  }
+    InjectorOptions getInjectorOptions() {
+        return options;
+    }
 
-  /**
-   * Used to set the current dependency.
-   *
-   * <p>The currentDependency field is only used by InternalFactoryToProviderAdapter to propagate
-   * information to singleton scope. See comments in that class about alternatives.
-   */
-  void setDependency(Dependency<?> dependency) {
-    this.dependency = dependency;
-  }
+    @SuppressWarnings("unchecked")
+    <T> ConstructionContext<T> getConstructionContext(Object key) {
+        ConstructionContext<T> constructionContext = (ConstructionContext<T>) constructionContexts.get(key);
+        if (constructionContext == null) {
+            constructionContext = new ConstructionContext<>();
+            constructionContexts.put(key, constructionContext);
+        }
+        return constructionContext;
+    }
+
+    Dependency<?> getDependency() {
+        return dependency;
+    }
+
+    /**
+     * Used to set the current dependency.
+     *
+     * <p>The currentDependency field is only used by InternalFactoryToProviderAdapter to propagate
+     * information to singleton scope. See comments in that class about alternatives.
+     */
+    void setDependency(Dependency<?> dependency) {
+        this.dependency = dependency;
+    }
 }

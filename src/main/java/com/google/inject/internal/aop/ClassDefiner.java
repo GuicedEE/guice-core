@@ -19,6 +19,6 @@ package com.google.inject.internal.aop;
 /** Defines dynamically generated classes. */
 interface ClassDefiner {
 
-  /** Defines a new class relative to the host. */
-  Class<?> define(Class<?> hostClass, byte[] bytecode) throws Exception;
+    /** Defines a new class relative to the host. */
+    Class<?> define(Class<?> hostClass, byte[] bytecode) throws Exception;
 }

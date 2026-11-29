@@ -8,7 +8,7 @@ package com.google.inject.internal;
  * is disallowed).
  */
 public final class GuiceInternal {
-  static final GuiceInternal GUICE_INTERNAL = new GuiceInternal();
+    static final GuiceInternal GUICE_INTERNAL = new GuiceInternal();
 
-  private GuiceInternal() {}
+    private GuiceInternal() {}
 }

@@ -24,33 +24,33 @@ package com.google.inject.matcher;
  */
 public interface Matcher<T> {
 
-  /**
-   * Returns {@code true} if this matches {@code t}, {@code false} otherwise.
-   *
-   * @param t the value to match against
-   * @return {@code true} if matched
-   */
-  boolean matches(T t);
+    /**
+     * Returns {@code true} if this matches {@code t}, {@code false} otherwise.
+     *
+     * @param t the value to match against
+     * @return {@code true} if matched
+     */
+    boolean matches(T t);
 
-  /**
-   * Returns a new matcher which returns {@code true} if both this and the given matcher return
-   * {@code true}.
-   *
-   * @param other the other matcher to combine with
-   * @return a new combined matcher
-   */
-  default Matcher<T> and(Matcher<? super T> other) {
-    return new Matchers.AndMatcher<T>(this, other);
-  }
+    /**
+     * Returns a new matcher which returns {@code true} if both this and the given matcher return
+     * {@code true}.
+     *
+     * @param other the other matcher to combine with
+     * @return a new combined matcher
+     */
+    default Matcher<T> and(Matcher<? super T> other) {
+        return new Matchers.AndMatcher<T>(this, other);
+    }
 
-  /**
-   * Returns a new matcher which returns {@code true} if either this or the given matcher return
-   * {@code true}.
-   *
-   * @param other the other matcher to combine with
-   * @return a new combined matcher
-   */
-  default Matcher<T> or(Matcher<? super T> other) {
-    return new Matchers.OrMatcher<T>(this, other);
-  }
+    /**
+     * Returns a new matcher which returns {@code true} if either this or the given matcher return
+     * {@code true}.
+     *
+     * @param other the other matcher to combine with
+     * @return a new combined matcher
+     */
+    default Matcher<T> or(Matcher<? super T> other) {
+        return new Matchers.OrMatcher<T>(this, other);
+    }
 }

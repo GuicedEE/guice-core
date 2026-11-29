@@ -32,16 +32,16 @@ import java.lang.annotation.Retention;
 @BindingAnnotation
 @interface Element {
 
-  enum Type {
-    MAPBINDER,
-    MULTIBINDER;
-  }
+    enum Type {
+        MAPBINDER,
+        MULTIBINDER;
+    }
 
-  String setName();
+    String setName();
 
-  int uniqueId();
+    int uniqueId();
 
-  Type type();
+    Type type();
 
-  String keyType();
+    String keyType();
 }

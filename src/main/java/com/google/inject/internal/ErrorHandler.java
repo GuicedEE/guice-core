@@ -25,9 +25,9 @@ import com.google.inject.spi.Message;
  */
 interface ErrorHandler {
 
-  /** Handles an error. */
-  void handle(Object source, Errors errors);
+    /** Handles an error. */
+    void handle(Object source, Errors errors);
 
-  /** Handles a user-reported error. */
-  void handle(Message message);
+    /** Handles a user-reported error. */
+    void handle(Message message);
 }

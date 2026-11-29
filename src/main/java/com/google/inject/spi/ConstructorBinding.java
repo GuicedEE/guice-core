@@ -35,22 +35,22 @@ import org.aopalliance.intercept.MethodInterceptor;
  */
 public interface ConstructorBinding<T> extends Binding<T>, HasDependencies {
 
-  /** Gets the constructor this binding injects. */
-  com.google.inject.gee.InjectionPoint getConstructor();
+    /** Gets the constructor this binding injects. */
+    com.google.inject.gee.InjectionPoint getConstructor();
 
-  /**
-   * Returns all instance method and field injection points on {@code type}.
-   *
-   * @return a possibly empty set of injection points. The set has a specified iteration order. All
-   *     fields are returned and then all methods. Within the fields, supertype fields are returned
-   *     before subtype fields. Similarly, supertype methods are returned before subtype methods.
-   */
-  Set<InjectionPoint> getInjectableMembers();
+    /**
+     * Returns all instance method and field injection points on {@code type}.
+     *
+     * @return a possibly empty set of injection points. The set has a specified iteration order. All
+     *     fields are returned and then all methods. Within the fields, supertype fields are returned
+     *     before subtype fields. Similarly, supertype methods are returned before subtype methods.
+     */
+    Set<InjectionPoint> getInjectableMembers();
 
-  /**
-   * Returns the interceptors applied to each method, in the order that they will be applied.
-   *
-   * @return a possibly empty map
-   */
-  Map<Method, List<MethodInterceptor>> getMethodInterceptors();
+    /**
+     * Returns the interceptors applied to each method, in the order that they will be applied.
+     *
+     * @return a possibly empty map
+     */
+    Map<Method, List<MethodInterceptor>> getMethodInterceptors();
 }
