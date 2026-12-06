@@ -3,12 +3,18 @@ package com.google.inject.gee;
 import com.google.inject.BindingAnnotation;
 
 import java.lang.annotation.Annotation;
+import java.lang.reflect.AnnotatedElement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ServiceLoader;
 
 public interface BindingAnnotationProvider {
     List<Class<? extends Annotation>> getBindingAnnotations();
+
+    /** Resolves qualifiers whose default attributes depend on the injected field or parameter. */
+    default Annotation atInjectionPoint(Annotation qualifier, AnnotatedElement point) {
+        return qualifier;
+    }
 
     static List<Class<? extends Annotation>> getAllBindingAnnotations() {
         List<Class<? extends Annotation>> out = new ArrayList<>();

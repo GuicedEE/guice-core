@@ -28,6 +28,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.BitSet;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.logging.Level;
@@ -48,7 +49,7 @@ final class ProxyFactory<T> implements ConstructionProxyFactory<T> {
 
     private final Function<String, BiFunction<Object, Object[], Object>> enhancer;
     private final ImmutableMap<Method, List<MethodInterceptor>> interceptors;
-    private final InvocationHandler[] callbacks;
+    private final InterceptorStackCallback[] callbacks;
 
     ProxyFactory(InjectionPoint injectionPoint, Iterable<MethodAspect> methodAspects) throws ErrorsException {
         this.injectionPoint = injectionPoint;
@@ -111,7 +112,7 @@ final class ProxyFactory<T> implements ConstructionProxyFactory<T> {
             throw new Errors().errorEnhancingClass(hostClass, e).toException();
         }
 
-        callbacks = new InvocationHandler[matchedMethodIndices.cardinality()];
+        callbacks = new InterceptorStackCallback[matchedMethodIndices.cardinality()];
 
         ImmutableMap.Builder<Method, List<MethodInterceptor>> interceptorsMapBuilder = ImmutableMap.builder();
 
@@ -160,14 +161,14 @@ final class ProxyFactory<T> implements ConstructionProxyFactory<T> {
         final Constructor<T> constructor;
         final BiFunction<Object, Object[], Object> enhancedConstructor;
         final ImmutableMap<Method, List<MethodInterceptor>> interceptors;
-        final InvocationHandler[] callbacks;
+        final InterceptorStackCallback[] callbacks;
 
         @SuppressWarnings("unchecked") // the constructor promises to construct 'T's
         ProxyConstructor(
                 InjectionPoint injectionPoint,
                 Function<String, BiFunction<Object, Object[], Object>> enhancer,
                 ImmutableMap<Method, List<MethodInterceptor>> interceptors,
-                InvocationHandler[] callbacks) {
+                InterceptorStackCallback[] callbacks) {
             this.injectionPoint = injectionPoint;
             this.constructor = (Constructor<T>) injectionPoint.getMember();
             this.enhancedConstructor = BytecodeGen.enhancedConstructor(enhancer, constructor);
@@ -179,6 +180,14 @@ final class ProxyFactory<T> implements ConstructionProxyFactory<T> {
         @SuppressWarnings("unchecked") // the enhancer promises to produce 'T's
         public T newInstance(Object... arguments) throws InvocationTargetException {
             return (T) enhancedConstructor.apply(callbacks, arguments);
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public T newInstance(Map<MethodInterceptor, MethodInterceptor> replacements, Object[] arguments) {
+            var perInstance = new InvocationHandler[callbacks.length];
+            for (int i = 0; i < callbacks.length; i++) perInstance[i] = callbacks[i].withReplacements(replacements);
+            return (T) enhancedConstructor.apply(perInstance, arguments);
         }
 
         @Override

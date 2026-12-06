@@ -17,11 +17,13 @@
 package com.google.inject.internal;
 
 import com.google.common.collect.ImmutableSet;
+import com.google.inject.gee.InjectionPoint;
 import com.google.inject.internal.ProvisionListenerStackCallback.ProvisionCallback;
 import com.google.inject.spi.Dependency;
-import com.google.inject.gee.InjectionPoint;
 import java.lang.reflect.InvocationTargetException;
+import java.util.List;
 import java.util.Set;
+import org.aopalliance.intercept.ConstructorInterceptor;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -37,6 +39,9 @@ final class ConstructorInjector<T> {
     private final ConstructionProxy<T> constructionProxy;
     private final MembersInjectorImpl<T> membersInjector;
 
+    private final List<ConstructorInterceptor> interceptors;
+    private final ArgumentScopes argumentScopes;
+
     ConstructorInjector(
             Set<InjectionPoint> injectableMembers,
             ConstructionProxy<T> constructionProxy,
@@ -46,6 +51,8 @@ final class ConstructorInjector<T> {
         this.constructionProxy = constructionProxy;
         this.parameterInjectors = parameterInjectors;
         this.membersInjector = membersInjector;
+        this.argumentScopes = ArgumentScopes.forMember(constructionProxy.getConstructor(), membersInjector.argumentScopes);
+        this.interceptors = membersInjector.constructorInterceptors.get(constructionProxy.getConstructor());
     }
 
     public ImmutableSet<InjectionPoint> getInjectableMembers() {
@@ -108,9 +115,11 @@ final class ConstructorInjector<T> {
             throws InternalProvisionException {
         try {
             T t;
-            try {
-                Object[] parameters = SingleParameterInjector.getAll(context, parameterInjectors);
-                t = constructionProxy.newInstance(parameters);
+            try (var call = ArgumentScopes.open(argumentScopes)) {
+                Object[] parameters = SingleParameterInjector.getAll(context, parameterInjectors, call);
+                t = interceptors.isEmpty() ? constructionProxy.newInstance(parameters)
+                        : new ConstructorInvocationChain<>(constructionProxy, interceptors, parameters).construct();
+                if (t == null) return null;
                 constructionContext.setProxyDelegates(t);
             } finally {
                 constructionContext.finishConstruction();

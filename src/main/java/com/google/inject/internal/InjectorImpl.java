@@ -40,6 +40,7 @@ import com.google.inject.Provider;
 import com.google.inject.Scope;
 import com.google.inject.Stage;
 import com.google.inject.TypeLiteral;
+import com.google.inject.gee.ProviderAdapter;
 import com.google.inject.internal.util.SourceProvider;
 import com.google.inject.spi.BindingTargetVisitor;
 import com.google.inject.spi.ConvertedConstantBinding;
@@ -62,6 +63,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -118,6 +120,7 @@ final class InjectorImpl implements Injector, Lookups {
 
     private final InjectorBindingData bindingData;
     private final InjectorJitBindingData jitBindingData;
+    private final ImmutableMap<Class<?>, ProviderAdapter> providerAdapters;
     final InjectorImpl parent;
     final InjectorOptions options;
 
@@ -137,12 +140,18 @@ final class InjectorImpl implements Injector, Lookups {
         this.options = injectorOptions;
 
         if (parent != null) {
+            providerAdapters = parent.providerAdapters;
             localContext = parent.localContext;
         } else {
             // No ThreadLocal.initialValue(), as that would cause classloader leaks. See
             // https://github.com/google/guice/issues/288#issuecomment-48216933,
             // https://github.com/google/guice/issues/288#issuecomment-48216944
             localContext = new ThreadLocal<>();
+            ImmutableMap.Builder<Class<?>, ProviderAdapter> adapters = ImmutableMap.builder();
+            for (ProviderAdapter adapter : ServiceLoader.load(ProviderAdapter.class)) {
+                adapters.put(adapter.providerType(), adapter);
+            }
+            providerAdapters = adapters.buildOrThrow();
         }
     }
 
@@ -307,9 +316,9 @@ final class InjectorImpl implements Injector, Lookups {
         } // end synchronized(jitBindingData.lock())
     }
 
-    /** Returns true if the key type is Provider (but not a subclass of Provider). */
-    private static boolean isProvider(Key<?> key) {
-        return key.getTypeLiteral().getRawType().equals(Provider.class);
+    private boolean isProvider(Key<?> key) {
+        Class<?> type = key.getTypeLiteral().getRawType();
+        return type == Provider.class || providerAdapters.containsKey(type);
     }
 
     private static boolean isTypeLiteral(Key<?> key) {
@@ -363,7 +372,9 @@ final class InjectorImpl implements Injector, Lookups {
             throws ErrorsException {
         Key<T> providedKey = getProvidedKey(key, errors);
         BindingImpl<T> delegate = getBindingOrThrow(providedKey, errors, JitLimitation.NO_JIT);
-        return new SyntheticProviderBindingImpl<T>(this, key, delegate);
+        Provider<T> provider = delegate.getProvider();
+        ProviderAdapter adapter = providerAdapters.get(key.getTypeLiteral().getRawType());
+        return new SyntheticProviderBindingImpl<>(this, key, delegate, adapter == null ? provider : adapter.adapt(provider));
     }
 
     /** A framework-created JIT {@code Provider<T>} binding. */
@@ -371,19 +382,11 @@ final class InjectorImpl implements Injector, Lookups {
             implements ProviderBinding<Provider<T>>, HasDependencies {
         final BindingImpl<T> providedBinding;
 
-        SyntheticProviderBindingImpl(InjectorImpl injector, Key<Provider<T>> key, Binding<T> providedBinding) {
-            super(injector, key, providedBinding.getSource(), createInternalFactory(providedBinding), Scoping.UNSCOPED);
-            this.providedBinding = (BindingImpl<T>) providedBinding;
-        }
-
-        static <T> InternalFactory<Provider<T>> createInternalFactory(Binding<T> providedBinding) {
-            final Provider<T> provider = providedBinding.getProvider();
-            return new InternalFactory<Provider<T>>() {
-                @Override
-                public Provider<T> get(InternalContext context, Dependency<?> dependency, boolean linked) {
-                    return provider;
-                }
-            };
+        SyntheticProviderBindingImpl(InjectorImpl injector, Key<Provider<T>> key,
+                BindingImpl<T> providedBinding, Provider<T> provider) {
+            super(injector, key, providedBinding.getSource(),
+                    new ConstantFactory<>(Initializables.of(provider)), Scoping.UNSCOPED);
+            this.providedBinding = providedBinding;
         }
 
         @Override

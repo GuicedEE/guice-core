@@ -39,6 +39,7 @@ import com.google.inject.name.Names;
 import java.lang.annotation.Annotation;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Member;
 import java.lang.reflect.Method;
@@ -358,10 +359,20 @@ public class Annotations {
     /** Gets a key for the given type, member and annotations. */
     public static Key<?> getKey(TypeLiteral<?> type, Member member, Annotation[] annotations, Errors errors)
             throws ErrorsException {
+        return getKey(type, member, annotations, errors, null);
+    }
+
+    public static Key<?> getKey(TypeLiteral<?> type, Member member, Annotation[] annotations, Errors errors,
+            AnnotatedElement point) throws ErrorsException {
         int numErrorsBefore = errors.size();
         Annotation found = findBindingAnnotation(errors, member, annotations);
         errors.throwIfNewErrors(numErrorsBefore);
-        return found == null ? Key.get(type) : Key.get(type, found);
+        if (found == null) return Key.get(type);
+        if (point != null) {
+            for (var provider : ServiceLoader.load(BindingAnnotationProvider.class))
+                found = provider.atInjectionPoint(found, point);
+        }
+        return Key.get(type, found);
     }
 
     /** Returns the binding annotation on {@code member}, or null if there isn't one. */

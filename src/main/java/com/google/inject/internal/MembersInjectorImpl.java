@@ -17,13 +17,20 @@
 package com.google.inject.internal;
 
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableListMultimap;
 import com.google.common.collect.ImmutableSet;
 import com.google.inject.Key;
 import com.google.inject.MembersInjector;
 import com.google.inject.TypeLiteral;
+import com.google.inject.gee.InjectionPoint;
 import com.google.inject.internal.ProvisionListenerStackCallback.ProvisionCallback;
 import com.google.inject.spi.InjectionListener;
-import com.google.inject.gee.InjectionPoint;
+import java.lang.reflect.Constructor;
+import java.lang.annotation.Annotation;
+import com.google.inject.spi.InjectionArgumentScope;
+import java.util.Map;
+import java.util.function.Supplier;
+import org.aopalliance.intercept.ConstructorInterceptor;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -38,6 +45,8 @@ final class MembersInjectorImpl<T> implements MembersInjector<T> {
     // some memory lookups by representing empty as null.
     @Nullable
     private final ImmutableList<SingleMemberInjector> memberInjectors;
+    @Nullable
+    private final ImmutableList<SingleMemberInjector> immediateMemberInjectors;
 
     @Nullable
     private final ImmutableList<MembersInjector<? super T>> userMembersInjectors;
@@ -48,14 +57,30 @@ final class MembersInjectorImpl<T> implements MembersInjector<T> {
     @Nullable
     private final ImmutableList<MethodAspect> addedAspects;
 
+    final Map<Class<? extends Annotation>, Supplier<? extends InjectionArgumentScope>> argumentScopes;
+    final ImmutableListMultimap<Constructor<?>, ConstructorInterceptor> constructorInterceptors;
+
     MembersInjectorImpl(
             InjectorImpl injector,
             TypeLiteral<T> typeLiteral,
             EncounterImpl<T> encounter,
             ImmutableList<SingleMemberInjector> memberInjectors) {
         this.injector = injector;
+        this.constructorInterceptors = encounter.getConstructorInterceptors();
         this.typeLiteral = typeLiteral;
+        this.argumentScopes = encounter.getArgumentScopes();
+        if (!argumentScopes.isEmpty()) {
+            for (var member : memberInjectors)
+                if (member instanceof SingleMethodInjector method)
+                    method.configureArgumentScopes(argumentScopes);
+        }
         this.memberInjectors = memberInjectors.isEmpty() ? null : memberInjectors;
+        var deferred = encounter.getDeferredInitializers();
+        if (!deferred.isEmpty()) {
+            memberInjectors = memberInjectors.stream().filter(i -> !deferred.contains(i.getInjectionPoint().getMember()))
+                    .collect(ImmutableList.toImmutableList());
+        }
+        this.immediateMemberInjectors = memberInjectors.isEmpty() ? null : memberInjectors;
         this.userMembersInjectors = encounter.getMembersInjectors().isEmpty()
                 ? null
                 : encounter.getMembersInjectors().asList();
@@ -140,7 +165,7 @@ final class MembersInjectorImpl<T> implements MembersInjector<T> {
     }
 
     void injectMembers(T t, InternalContext context, boolean toolableOnly) throws InternalProvisionException {
-        ImmutableList<SingleMemberInjector> localMembersInjectors = memberInjectors;
+        ImmutableList<SingleMemberInjector> localMembersInjectors = immediateMemberInjectors;
         if (localMembersInjectors != null) {
             // optimization: use manual for/each to save allocating an iterator here
             for (int i = 0, size = localMembersInjectors.size(); i < size; i++) {

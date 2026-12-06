@@ -105,7 +105,7 @@ public final class InjectionPoint {
         Errors errors = new Errors(field);
         Key<?> key = null;
         try {
-            key = Annotations.getKey(declaringType.getFieldType(field), field, annotations, errors);
+            key = Annotations.getKey(declaringType.getFieldType(field), field, annotations, errors, field);
         } catch (ConfigurationException e) {
             errors.merge(e.getErrorMessages());
         } catch (ErrorsException e) {
@@ -121,7 +121,7 @@ public final class InjectionPoint {
 
     private ImmutableList<Dependency<?>> forMember(
             Errors errors,
-            Member member,
+            java.lang.reflect.Executable member,
             TypeLiteral<?> type,
             AnnotatedType[] annotatedTypes,
             Annotation[][] parameterAnnotationsPerParameter,
@@ -129,11 +129,12 @@ public final class InjectionPoint {
         List<Dependency<?>> dependencies = Lists.newArrayList();
         int index = 0;
 
+        var parameters = member.getParameters();
         for (TypeLiteral<?> parameterType : type.getParameterTypes(member)) {
             try {
                 Annotation[] typeAnnotations = annotatedTypes[index].getAnnotations();
                 Annotation[] parameterAnnotations = parameterAnnotationsPerParameter[index];
-                Key<?> key = Annotations.getKey(parameterType, member, parameterAnnotations, errors);
+                Key<?> key = Annotations.getKey(parameterType, member, parameterAnnotations, errors, parameters[index]);
                 boolean isNullable = Nullability.hasNullableAnnotation(parameterAnnotations)
                         || Nullability.hasNullableAnnotation(typeAnnotations)
                         || isParameterKotlinNullable.test(index);

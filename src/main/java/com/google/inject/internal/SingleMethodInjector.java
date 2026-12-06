@@ -18,6 +18,10 @@ package com.google.inject.internal;
 
 import com.google.inject.internal.InjectorImpl.MethodInvoker;
 import com.google.inject.gee.InjectionPoint;
+import com.google.inject.spi.InjectionArgumentScope;
+import java.lang.annotation.Annotation;
+import java.util.Map;
+import java.util.function.Supplier;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -25,6 +29,8 @@ import java.util.function.BiFunction;
 
 /** Invokes an injectable method. */
 final class SingleMethodInjector implements SingleMemberInjector {
+    private ArgumentScopes argumentScopes;
+
     private final MethodInvoker methodInvoker;
     private final SingleParameterInjector<?>[] parameterInjectors;
     private final InjectionPoint injectionPoint;
@@ -34,6 +40,11 @@ final class SingleMethodInjector implements SingleMemberInjector {
         final Method method = (Method) injectionPoint.getMember();
         methodInvoker = createMethodInvoker(method);
         parameterInjectors = injector.getParametersInjectors(injectionPoint.getDependencies(), errors);
+    }
+
+    // Configured by the encounter before publishing the members injector.
+    void configureArgumentScopes(Map<Class<? extends Annotation>, Supplier<? extends InjectionArgumentScope>> factories) {
+        argumentScopes = ArgumentScopes.forMember((Method) injectionPoint.getMember(), factories);
     }
 
     private MethodInvoker createMethodInvoker(final Method method) {
@@ -79,9 +90,8 @@ final class SingleMethodInjector implements SingleMemberInjector {
 
     @Override
     public void inject(InternalContext context, Object o) throws InternalProvisionException {
-        Object[] parameters = SingleParameterInjector.getAll(context, parameterInjectors);
-
-        try {
+        try (var call = ArgumentScopes.open(argumentScopes)) {
+            Object[] parameters = SingleParameterInjector.getAll(context, parameterInjectors, call);
             methodInvoker.invoke(o, parameters);
         } catch (IllegalAccessException e) {
             throw new AssertionError(e); // a security manager is blocking us, we're hosed

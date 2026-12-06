@@ -17,6 +17,7 @@
 package com.google.inject.internal;
 
 import com.google.inject.spi.Dependency;
+import com.google.inject.spi.InjectionArgumentScope;
 
 /** Resolves a single parameter, to be used in a constructor or method invocation. */
 final class SingleParameterInjector<T> {
@@ -51,10 +52,18 @@ final class SingleParameterInjector<T> {
         }
     }
 
-    // TODO(lukes): inline into callers to decrease stack depth
+    Object inject(InternalContext context, InjectionArgumentScope scope) throws InternalProvisionException {
+        return scope.obtain(dependency.getKey(), () -> inject(context));
+    }
+
 
     /** Returns an array of parameter values. */
     static Object[] getAll(InternalContext context, SingleParameterInjector<?>[] parameterInjectors)
+            throws InternalProvisionException {
+        return getAll(context, parameterInjectors, null);
+    }
+
+    static Object[] getAll(InternalContext context, SingleParameterInjector<?>[] parameterInjectors, ArgumentScopes.Call call)
             throws InternalProvisionException {
         if (parameterInjectors == null) {
             return NO_ARGUMENTS;
@@ -65,7 +74,7 @@ final class SingleParameterInjector<T> {
 
         // optimization: use manual for/each to save allocating an iterator here
         for (int i = 0; i < size; i++) {
-            parameters[i] = parameterInjectors[i].inject(context);
+            parameters[i] = call == null ? parameterInjectors[i].inject(context) : call.resolve(i, parameterInjectors[i], context);
         }
         return parameters;
     }

@@ -19,6 +19,7 @@ package com.google.inject.internal;
 import static com.google.common.base.Preconditions.checkState;
 
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableListMultimap;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Lists;
 import com.google.inject.Key;
@@ -30,8 +31,18 @@ import com.google.inject.matcher.Matchers;
 import com.google.inject.spi.InjectionListener;
 import com.google.inject.spi.Message;
 import com.google.inject.spi.TypeEncounter;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
+import com.google.inject.spi.InjectionArgumentScope;
+import java.lang.annotation.Annotation;
+import java.util.HashSet;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Supplier;
 import java.util.List;
+import java.util.Set;
+import org.aopalliance.intercept.ConstructorInterceptor;
 
 /** @author jessewilson@google.com (Jesse Wilson) */
 final class EncounterImpl<T> implements TypeEncounter<T> {
@@ -41,6 +52,9 @@ final class EncounterImpl<T> implements TypeEncounter<T> {
     private List<MembersInjector<? super T>> membersInjectors; // lazy
     private List<InjectionListener<? super T>> injectionListeners; // lazy
     private List<MethodAspect> aspects; // lazy
+    private ImmutableListMultimap.Builder<Constructor<?>, ConstructorInterceptor> constructorInterceptors;
+    private Set<Method> deferredInitializers;
+    private Map<Class<? extends Annotation>, Supplier<? extends InjectionArgumentScope>> argumentScopes;
     private boolean valid = true;
 
     EncounterImpl(Errors errors, Lookups lookups) {
@@ -67,6 +81,30 @@ final class EncounterImpl<T> implements TypeEncounter<T> {
         }
 
         aspects.add(new MethodAspect(Matchers.any(), methodMatcher, interceptors));
+    }
+
+    @Override
+    public void bindArgumentScope(Class<? extends Annotation> marker, Supplier<? extends InjectionArgumentScope> factory) {
+        checkState(valid, "Encounters may not be used after hear() returns.");
+        if (argumentScopes == null) argumentScopes = new HashMap<>();
+        if (argumentScopes.putIfAbsent(Objects.requireNonNull(marker), Objects.requireNonNull(factory)) != null)
+            throw new IllegalArgumentException("Argument scope already registered for " + marker.getName());
+    }
+
+    Map<Class<? extends Annotation>, Supplier<? extends InjectionArgumentScope>> getArgumentScopes() {
+        return argumentScopes == null ? Map.of() : Map.copyOf(argumentScopes);
+    }
+
+    @Override
+    public void bindConstructorInterceptor(Constructor<?> constructor,
+            ConstructorInterceptor interceptor) {
+        checkState(valid, "Encounters may not be used after hear() returns.");
+        if (constructorInterceptors == null) constructorInterceptors = ImmutableListMultimap.builder();
+        constructorInterceptors.put(constructor, interceptor);
+    }
+
+    ImmutableListMultimap<Constructor<?>, ConstructorInterceptor> getConstructorInterceptors() {
+        return constructorInterceptors == null ? ImmutableListMultimap.of() : constructorInterceptors.build();
     }
 
     ImmutableSet<MembersInjector<? super T>> getMembersInjectors() {
@@ -101,6 +139,23 @@ final class EncounterImpl<T> implements TypeEncounter<T> {
         }
 
         injectionListeners.add(injectionListener);
+    }
+
+    @Override
+    public void register(InjectionListener<? super T> listener, Set<Method> initializers) {
+        checkState(valid, "Encounters may not be used after hear() returns.");
+        for (Method method : initializers) {
+            if (method.getParameterCount() != 0) throw new IllegalArgumentException("Initializer takes arguments: " + method);
+        }
+        register(listener);
+        if (!initializers.isEmpty()) {
+            if (deferredInitializers == null) deferredInitializers = new HashSet<>();
+            deferredInitializers.addAll(initializers);
+        }
+    }
+
+    Set<Method> getDeferredInitializers() {
+        return deferredInitializers == null ? Set.of() : deferredInitializers;
     }
 
     @Override

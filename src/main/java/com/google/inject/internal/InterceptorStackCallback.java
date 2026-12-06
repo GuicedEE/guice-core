@@ -22,7 +22,9 @@ import com.google.common.collect.Lists;
 import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiFunction;
 import org.aopalliance.intercept.MethodInterceptor;
 import org.aopalliance.intercept.MethodInvocation;
@@ -46,6 +48,17 @@ final class InterceptorStackCallback implements InvocationHandler {
         this.method = method;
         this.interceptors = interceptors.toArray(new MethodInterceptor[interceptors.size()]);
         this.superInvoker = superInvoker;
+    }
+
+    InterceptorStackCallback withReplacements(Map<MethodInterceptor, MethodInterceptor> replacements) {
+        MethodInterceptor[] updated = null;
+        for (int i = 0; i < interceptors.length; i++) {
+            var replacement = replacements.get(interceptors[i]);
+            if (replacement == null) continue;
+            if (updated == null) updated = interceptors.clone();
+            updated[i] = replacement;
+        }
+        return updated == null ? this : new InterceptorStackCallback(method, Arrays.asList(updated), superInvoker);
     }
 
     @Override

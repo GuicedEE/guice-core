@@ -29,6 +29,20 @@ and naming � without forking Guice internals themselves.
 - **Drop-in replacement** � all public Guice APIs remain unchanged; existing `@Inject`, `@Provides`, `@Singleton`,
   `bind()` EDSL code works as-is
 
+## After-injection callbacks
+
+A type listener can call `TypeEncounter.bindArgumentScope(marker, factory)` to scope individual arguments of an injected constructor or initializer. Guice opens a fresh `InjectionArgumentScope` for each marked parameter and supplies the original Guice key and resolver. The scopes close in reverse order when the invocation finishes or argument resolution fails. Private and final initializers use this same injection path.
+
+A type listener can register an `InjectionListener` together with a set of zero-argument initializer methods through `TypeEncounter.register(listener, initializers)`. These methods retain their Guice injection-point metadata. The listener takes responsibility for invoking them after ordinary member injection. Guiced CDI uses this to wrap a managed bean's initialization with lifecycle interceptors.
+
+## Constructor interception
+
+A Guice `TypeListener` can call `encounter.bindConstructorInterceptor(constructor, interceptor)` inside `hear`. Supply the Java constructor of the encountered type and an AOP Alliance `ConstructorInterceptor`. Guice runs the interceptors registered for the constructor it selects, in registration order. This works for final classes and with Guice bytecode generation disabled.
+
+Guice resolves the constructor arguments before entering the chain. An interceptor can inspect or replace entries in `getArguments()`. Calling `proceed()` invokes the next interceptor and ultimately constructs the target through the existing Guice construction proxy. `getThis()` exposes the new target after construction. Guice performs member injection after the interceptor chain returns. The Jakarta binding and callback adapter lives in `guiced.net:cdi`.
+
+To keep method-interceptor state on one target, register a method interceptor through `TypeEncounter.bindInterceptor`. In the constructor interceptor, call `InterceptedConstruction.setMethodInterceptor(registered, replacement)` before proceeding to allocation. Guice substitutes the matching callback by identity in that target’s AOP proxy. Other targets retain their own callbacks and other interceptors keep their position in the method chain.
+
 ## Installation
 
 ```xml

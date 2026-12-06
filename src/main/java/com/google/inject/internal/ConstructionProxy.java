@@ -22,6 +22,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.Map;
 import org.aopalliance.intercept.MethodInterceptor;
 
 /**
@@ -33,6 +34,12 @@ interface ConstructionProxy<T> {
 
     /** Constructs an instance of {@code T} for the given arguments. */
     T newInstance(Object... arguments) throws InvocationTargetException;
+
+    /** A plain construction proxy has no business methods to intercept. */
+    default T newInstance(Map<MethodInterceptor, MethodInterceptor> replacements, Object[] arguments)
+            throws InvocationTargetException {
+        return newInstance(arguments);
+    }
 
     /** Returns the injection point for this constructor. */
     InjectionPoint getInjectionPoint();

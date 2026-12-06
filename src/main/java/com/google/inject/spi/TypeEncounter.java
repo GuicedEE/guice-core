@@ -21,12 +21,17 @@ import com.google.inject.MembersInjector;
 import com.google.inject.Provider;
 import com.google.inject.TypeLiteral;
 import com.google.inject.matcher.Matcher;
+import java.lang.annotation.Annotation;
+import java.util.function.Supplier;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
+import java.util.Set;
+import org.aopalliance.intercept.ConstructorInterceptor;
 import org.aopalliance.intercept.MethodInterceptor;
 
 /**
  * Context of an injectable type encounter. Enables reporting errors, registering injection
- * listeners and binding method interceptors for injectable type {@code I}. It is an error to use an
+ * listeners and binding method and constructor interceptors for injectable type {@code I}. It is an error to use an
  * encounter after the {@link TypeListener#hear(TypeLiteral, TypeEncounter) hear()} method has
  * returned.
  *
@@ -100,6 +105,15 @@ public interface TypeEncounter<I> {
     void register(InjectionListener<? super I> listener);
 
     /**
+     * Runs a listener after injection and gives it responsibility for the listed zero-argument
+     * initializer methods. Guice skips their ordinary member calls for this encountered type.
+     */
+    default void register(InjectionListener<? super I> listener, Set<Method> initializers) {
+        if (!initializers.isEmpty()) throw new UnsupportedOperationException("Deferred initializers are unavailable");
+        register(listener);
+    }
+
+    /**
      * Binds method interceptor[s] to methods matched in type {@code I} and its supertypes. A method
      * is eligible for interception if:
      *
@@ -114,4 +128,28 @@ public interface TypeEncounter<I> {
      * @param interceptors to bind
      */
     void bindInterceptor(Matcher<? super Method> methodMatcher, MethodInterceptor... interceptors);
+
+    /**
+     * Opens a fresh scope for each matching constructor or initializer parameter. Guice resolves
+     * the parameter at its usual position and closes the scopes in reverse order after the call.
+     */
+    default void bindArgumentScope(Class<? extends Annotation> marker, Supplier<? extends InjectionArgumentScope> factory) {
+        throw new UnsupportedOperationException("Invocation argument scopes are unavailable");
+    }
+
+    /**
+     * Intercepts construction through this exact constructor of the encountered type.
+     * Interceptors run in registration order after argument injection and before member injection.
+     * The invocation exposes mutable arguments and the target once the constructor returns.
+     * Guice supplies an {@link InterceptedConstruction} for installing target-specific method
+     * callbacks before allocation.
+     * Return the instance to receive member injection. Returning null short-circuits provisioning.
+     *
+     * @param constructor constructor on the encountered type
+     * @param interceptor AOP Alliance interceptor for this construction point
+     */
+    default void bindConstructorInterceptor(Constructor<?> constructor,
+            ConstructorInterceptor interceptor) {
+        throw new UnsupportedOperationException("Constructor interception is unavailable");
+    }
 }

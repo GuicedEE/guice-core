@@ -25,6 +25,7 @@ module com.google.guice {
 
     uses InjectionPointProvider;
     uses BindScopeProvider;
+    uses ProviderAdapter;
     uses ScopeAnnotationProvider;
     uses BindingAnnotationProvider;
     uses NamedAnnotationProvider;
