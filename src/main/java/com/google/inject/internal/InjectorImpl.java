@@ -48,6 +48,7 @@ import com.google.inject.spi.Dependency;
 import com.google.inject.spi.Element;
 import com.google.inject.spi.HasDependencies;
 import com.google.inject.gee.InjectionPoint;
+import com.google.inject.gee.InjectionPointBindingOverrides;
 import com.google.inject.gee.BindingAnnotationProvider;
 import com.google.inject.spi.InstanceBinding;
 import com.google.inject.spi.ProviderBinding;
@@ -1055,6 +1056,17 @@ final class InjectorImpl implements Injector, Lookups {
     private <T> BindingImpl<? extends T> getDependencyBinding(Dependency<T> dependency, Errors errors)
             throws ErrorsException {
         var key = dependency.getKey();
+        if (dependency.getInjectionPoint() != null) {
+            var overrides = bindingData.getExplicitBinding(Key.get(InjectionPointBindingOverrides.class));
+            if (overrides instanceof InstanceBinding<InjectionPointBindingOverrides> configured) {
+                var replacement = configured.getInstance().key(dependency);
+                if (replacement != null && replacement.getTypeLiteral().getRawType() == key.getTypeLiteral().getRawType()) {
+                    @SuppressWarnings("unchecked") // The instance binding redirects to the same raw required type.
+                    var redirected = (Key<T>) replacement;
+                    return getBindingOrThrow(redirected, errors, JitLimitation.NO_JIT);
+                }
+            }
+        }
         if (dependency.getInjectionPoint() != null && bindingData.getExplicitBinding(key) == null) {
             for (var provider : ServiceLoader.load(BindingAnnotationProvider.class)) {
                 var alternative = provider.fallbackKeyAtInjectionPoint(dependency);
