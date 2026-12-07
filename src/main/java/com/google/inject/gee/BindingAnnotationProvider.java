@@ -1,6 +1,7 @@
 package com.google.inject.gee;
 
 import com.google.inject.BindingAnnotation;
+import com.google.inject.Key;
 import com.google.inject.TypeLiteral;
 
 import java.lang.annotation.Annotation;
@@ -27,6 +28,13 @@ public interface BindingAnnotationProvider {
     default Annotation bindingAtInjectionPoint(TypeLiteral<?> owner, TypeLiteral<?> type, AnnotatedElement point,
             List<Annotation> qualifiers) {
         return qualifiers.size() > 1 ? combineInjectionPointBindings(type, point, qualifiers) : null;
+    }
+
+    /** Returns the provider's key for this injection point, or null to use Guice's normal key. */
+    default Key<?> keyAtInjectionPoint(TypeLiteral<?> owner, TypeLiteral<?> type, AnnotatedElement point,
+            List<Annotation> qualifiers) {
+        var binding = bindingAtInjectionPoint(owner, type, point, qualifiers);
+        return binding == null ? null : Key.get(type, binding);
     }
 
     static List<Class<? extends Annotation>> getAllBindingAnnotations() {

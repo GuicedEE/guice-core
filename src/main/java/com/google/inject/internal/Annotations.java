@@ -375,8 +375,8 @@ public class Annotations {
                     .filter(annotation -> isBindingAnnotation(annotation.annotationType())).toList();
             var providers = ServiceLoader.load(BindingAnnotationProvider.class);
             for (var provider : providers) {
-                var binding = provider.bindingAtInjectionPoint(owner, type, point, qualifiers);
-                if (binding != null) return Key.get(type, binding);
+                var key = provider.keyAtInjectionPoint(owner, type, point, qualifiers);
+                if (key != null) return key;
             }
             if (qualifiers.isEmpty()) return Key.get(type);
             if (qualifiers.size() == 1) {
