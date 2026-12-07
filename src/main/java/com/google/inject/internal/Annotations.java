@@ -365,25 +365,30 @@ public class Annotations {
 
     public static Key<?> getKey(TypeLiteral<?> type, Member member, Annotation[] annotations, Errors errors,
             AnnotatedElement point) throws ErrorsException {
-        if (point != null && annotations.length > 1) {
+        return getKey(type, member, annotations, errors, point, TypeLiteral.get(member.getDeclaringClass()));
+    }
+
+    public static Key<?> getKey(TypeLiteral<?> type, Member member, Annotation[] annotations, Errors errors,
+            AnnotatedElement point, TypeLiteral<?> owner) throws ErrorsException {
+        if (point != null) {
             List<Annotation> qualifiers = Arrays.stream(annotations)
                     .filter(annotation -> isBindingAnnotation(annotation.annotationType())).toList();
-            if (qualifiers.size() > 1) {
-                for (var provider : ServiceLoader.load(BindingAnnotationProvider.class)) {
-                    var combined = provider.combineInjectionPointBindings(type, point, qualifiers);
-                    if (combined != null) return Key.get(type, combined);
-                }
+            var providers = ServiceLoader.load(BindingAnnotationProvider.class);
+            for (var provider : providers) {
+                var binding = provider.bindingAtInjectionPoint(owner, type, point, qualifiers);
+                if (binding != null) return Key.get(type, binding);
+            }
+            if (qualifiers.isEmpty()) return Key.get(type);
+            if (qualifiers.size() == 1) {
+                Annotation qualifier = qualifiers.get(0);
+                for (var provider : providers) qualifier = provider.atInjectionPoint(qualifier, point);
+                return Key.get(type, qualifier);
             }
         }
         int numErrorsBefore = errors.size();
         Annotation found = findBindingAnnotation(errors, member, annotations);
         errors.throwIfNewErrors(numErrorsBefore);
-        if (found == null) return Key.get(type);
-        if (point != null) {
-            for (var provider : ServiceLoader.load(BindingAnnotationProvider.class))
-                found = provider.atInjectionPoint(found, point);
-        }
-        return Key.get(type, found);
+        return found == null ? Key.get(type) : Key.get(type, found);
     }
 
     /** Returns the binding annotation on {@code member}, or null if there isn't one. */

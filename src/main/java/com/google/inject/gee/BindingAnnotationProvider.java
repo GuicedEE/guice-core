@@ -23,6 +23,12 @@ public interface BindingAnnotationProvider {
         return null;
     }
 
+    /** Returns a binding annotation for a field or parameter in the type being injected, or null. */
+    default Annotation bindingAtInjectionPoint(TypeLiteral<?> owner, TypeLiteral<?> type, AnnotatedElement point,
+            List<Annotation> qualifiers) {
+        return qualifiers.size() > 1 ? combineInjectionPointBindings(type, point, qualifiers) : null;
+    }
+
     static List<Class<? extends Annotation>> getAllBindingAnnotations() {
         List<Class<? extends Annotation>> out = new ArrayList<>();
         out.add(BindingAnnotation.class);

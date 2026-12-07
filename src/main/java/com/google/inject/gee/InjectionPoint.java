@@ -67,6 +67,10 @@ public final class InjectionPoint {
     private final ImmutableList<Dependency<?>> dependencies;
 
     InjectionPoint(TypeLiteral<?> declaringType, Method method, boolean optional) {
+        this(declaringType, method, optional, declaringType);
+    }
+
+    private InjectionPoint(TypeLiteral<?> declaringType, Method method, boolean optional, TypeLiteral<?> owner) {
         this.member = method;
         this.declaringType = declaringType;
         this.optional = optional;
@@ -74,6 +78,7 @@ public final class InjectionPoint {
                 new Errors(method),
                 method,
                 declaringType,
+                owner,
                 method.getAnnotatedParameterTypes(),
                 method.getParameterAnnotations(),
                 KotlinSupport.getInstance().getIsParameterKotlinNullablePredicate(method));
@@ -90,12 +95,13 @@ public final class InjectionPoint {
                 errors,
                 constructor,
                 declaringType,
+                declaringType,
                 constructor.getAnnotatedParameterTypes(),
                 constructor.getParameterAnnotations(),
                 KotlinSupport.getInstance().getIsParameterKotlinNullablePredicate(constructor));
     }
 
-    InjectionPoint(TypeLiteral<?> declaringType, Field field, boolean optional) {
+    private InjectionPoint(TypeLiteral<?> declaringType, Field field, boolean optional, TypeLiteral<?> owner) {
         this.member = field;
         this.declaringType = declaringType;
         this.optional = optional;
@@ -105,7 +111,7 @@ public final class InjectionPoint {
         Errors errors = new Errors(field);
         Key<?> key = null;
         try {
-            key = Annotations.getKey(declaringType.getFieldType(field), field, annotations, errors, field);
+            key = Annotations.getKey(declaringType.getFieldType(field), field, annotations, errors, field, owner);
         } catch (ConfigurationException e) {
             errors.merge(e.getErrorMessages());
         } catch (ErrorsException e) {
@@ -123,6 +129,7 @@ public final class InjectionPoint {
             Errors errors,
             java.lang.reflect.Executable member,
             TypeLiteral<?> type,
+            TypeLiteral<?> owner,
             AnnotatedType[] annotatedTypes,
             Annotation[][] parameterAnnotationsPerParameter,
             Predicate<Integer> isParameterKotlinNullable) {
@@ -134,7 +141,7 @@ public final class InjectionPoint {
             try {
                 Annotation[] typeAnnotations = annotatedTypes[index].getAnnotations();
                 Annotation[] parameterAnnotations = parameterAnnotationsPerParameter[index];
-                Key<?> key = Annotations.getKey(parameterType, member, parameterAnnotations, errors, parameters[index]);
+                Key<?> key = Annotations.getKey(parameterType, member, parameterAnnotations, errors, parameters[index], owner);
                 boolean isNullable = Nullability.hasNullableAnnotation(parameterAnnotations)
                         || Nullability.hasNullableAnnotation(typeAnnotations)
                         || isParameterKotlinNullable.test(index);
@@ -486,7 +493,7 @@ public final class InjectionPoint {
             optional = ((Inject) atInject).optional();
         }
 
-        abstract InjectionPoint toInjectionPoint();
+        abstract InjectionPoint toInjectionPoint(TypeLiteral<?> owner);
     }
 
     static class InjectableField extends InjectableMember {
@@ -498,8 +505,8 @@ public final class InjectionPoint {
         }
 
         @Override
-        InjectionPoint toInjectionPoint() {
-            return new InjectionPoint(declaringType, field, optional);
+        InjectionPoint toInjectionPoint(TypeLiteral<?> owner) {
+            return new InjectionPoint(declaringType, field, optional, owner);
         }
     }
 
@@ -517,8 +524,8 @@ public final class InjectionPoint {
         }
 
         @Override
-        InjectionPoint toInjectionPoint() {
-            return new InjectionPoint(declaringType, method, optional);
+        InjectionPoint toInjectionPoint(TypeLiteral<?> owner) {
+            return new InjectionPoint(declaringType, method, optional, owner);
         }
 
         public boolean isFinal() {
@@ -809,7 +816,7 @@ public final class InjectionPoint {
         ImmutableSet.Builder<InjectionPoint> builder = ImmutableSet.builder();
         for (InjectableMember im = injectableMembers.head; im != null; im = im.next) {
             try {
-                builder.add(im.toInjectionPoint());
+                builder.add(im.toInjectionPoint(type));
             } catch (ConfigurationException ignorable) {
                 if (!im.optional) {
                     errors.merge(ignorable.getErrorMessages());
