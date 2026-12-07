@@ -171,16 +171,23 @@ public class Annotations {
 
     /** Returns the scope annotation on {@code type}, or null if none is specified. */
     public static Class<? extends Annotation> findScopeAnnotation(Errors errors, Class<?> implementation) {
-        return findScopeAnnotation(errors, implementation.getAnnotations());
+        return findScopeAnnotation(errors, implementation.getAnnotations(), implementation);
     }
 
     /** Returns the scoping annotation, or null if there isn't one. */
     public static Class<? extends Annotation> findScopeAnnotation(Errors errors, Annotation[] annotations) {
+        return findScopeAnnotation(errors, annotations, null);
+    }
+
+    private static Class<? extends Annotation> findScopeAnnotation(
+            Errors errors, Annotation[] annotations, Class<?> implementation) {
         Class<? extends Annotation> found = null;
 
         for (Annotation annotation : annotations) {
             Class<? extends Annotation> annotationType = annotation.annotationType();
             if (isScopeAnnotation(annotationType)) {
+                if (implementation != null && implementation.getDeclaredAnnotation(annotationType) == null
+                        && !ScopeAnnotationProvider.permitsInheritedScope(implementation, annotationType)) continue;
                 if (found != null) {
                     errors.duplicateScopeAnnotations(found, annotationType);
                 } else {
