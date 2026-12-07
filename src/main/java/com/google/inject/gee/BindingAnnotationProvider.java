@@ -1,6 +1,7 @@
 package com.google.inject.gee;
 
 import com.google.inject.BindingAnnotation;
+import com.google.inject.TypeLiteral;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedElement;
@@ -14,6 +15,12 @@ public interface BindingAnnotationProvider {
     /** Resolves qualifiers whose default attributes depend on the injected field or parameter. */
     default Annotation atInjectionPoint(Annotation qualifier, AnnotatedElement point) {
         return qualifier;
+    }
+
+    /** Returns a single binding annotation for a supported compound injection point, or null. */
+    default Annotation combineInjectionPointBindings(TypeLiteral<?> type, AnnotatedElement point,
+            List<Annotation> qualifiers) {
+        return null;
     }
 
     static List<Class<? extends Annotation>> getAllBindingAnnotations() {

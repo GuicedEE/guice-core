@@ -46,6 +46,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.ServiceLoader;
 
@@ -364,6 +365,16 @@ public class Annotations {
 
     public static Key<?> getKey(TypeLiteral<?> type, Member member, Annotation[] annotations, Errors errors,
             AnnotatedElement point) throws ErrorsException {
+        if (point != null && annotations.length > 1) {
+            List<Annotation> qualifiers = Arrays.stream(annotations)
+                    .filter(annotation -> isBindingAnnotation(annotation.annotationType())).toList();
+            if (qualifiers.size() > 1) {
+                for (var provider : ServiceLoader.load(BindingAnnotationProvider.class)) {
+                    var combined = provider.combineInjectionPointBindings(type, point, qualifiers);
+                    if (combined != null) return Key.get(type, combined);
+                }
+            }
+        }
         int numErrorsBefore = errors.size();
         Annotation found = findBindingAnnotation(errors, member, annotations);
         errors.throwIfNewErrors(numErrorsBefore);
