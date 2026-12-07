@@ -64,6 +64,7 @@ public final class InjectionPoint {
     private final boolean optional;
     private final Member member;
     private final TypeLiteral<?> declaringType;
+    private final TypeLiteral<?> ownerType;
     private final ImmutableList<Dependency<?>> dependencies;
 
     InjectionPoint(TypeLiteral<?> declaringType, Method method, boolean optional) {
@@ -73,6 +74,7 @@ public final class InjectionPoint {
     private InjectionPoint(TypeLiteral<?> declaringType, Method method, boolean optional, TypeLiteral<?> owner) {
         this.member = method;
         this.declaringType = declaringType;
+        this.ownerType = owner;
         this.optional = optional;
         this.dependencies = forMember(
                 new Errors(method),
@@ -87,6 +89,7 @@ public final class InjectionPoint {
     InjectionPoint(TypeLiteral<?> declaringType, Constructor<?> constructor) {
         this.member = constructor;
         this.declaringType = declaringType;
+        this.ownerType = declaringType;
         this.optional = false;
         Errors errors = new Errors(constructor);
         KotlinSupport.getInstance().checkConstructorParameterAnnotations(constructor, errors);
@@ -104,6 +107,7 @@ public final class InjectionPoint {
     private InjectionPoint(TypeLiteral<?> declaringType, Field field, boolean optional, TypeLiteral<?> owner) {
         this.member = field;
         this.declaringType = declaringType;
+        this.ownerType = owner;
         this.optional = optional;
 
         Annotation[] annotations = getAnnotations(field);
@@ -121,7 +125,8 @@ public final class InjectionPoint {
 
         boolean allowsNull = Nullability.hasNullableAnnotation(annotations)
                 || Nullability.hasNullableAnnotation(typeUseAnnotations)
-                || KotlinSupport.getInstance().isNullable(field);
+                || KotlinSupport.getInstance().isNullable(field)
+                || BindingAnnotationProvider.permitsNull(key, field);
         this.dependencies = ImmutableList.<Dependency<?>>of(newDependency(key, allowsNull, -1));
     }
 
@@ -144,7 +149,8 @@ public final class InjectionPoint {
                 Key<?> key = Annotations.getKey(parameterType, member, parameterAnnotations, errors, parameters[index], owner);
                 boolean isNullable = Nullability.hasNullableAnnotation(parameterAnnotations)
                         || Nullability.hasNullableAnnotation(typeAnnotations)
-                        || isParameterKotlinNullable.test(index);
+                        || isParameterKotlinNullable.test(index)
+                        || BindingAnnotationProvider.permitsNull(key, parameters[index]);
                 dependencies.add(newDependency(key, isNullable, index));
                 index++;
             } catch (ConfigurationException e) {
@@ -208,6 +214,11 @@ public final class InjectionPoint {
      */
     public TypeLiteral<?> getDeclaringType() {
         return declaringType;
+    }
+
+    /** Returns the type being injected, which may inherit this member from its declaring type. */
+    public TypeLiteral<?> getOwnerType() {
+        return ownerType;
     }
 
     @Override

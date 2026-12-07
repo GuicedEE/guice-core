@@ -347,7 +347,7 @@ public class Annotations {
         }
 
         Class<? extends Annotation> scopeAnnotation = findScopeAnnotation(errors, type);
-        if (scopeAnnotation != null
+        if (scopeAnnotation != null && !ScopeAnnotationProvider.permitsAbstractType(scopeAnnotation)
                 // We let Dagger Components through to aid migrations.
                 && !containsComponentAnnotation(type.getAnnotations())) {
             errors.withSource(type).scopeAnnotationOnAbstractType(scopeAnnotation, type, source);

@@ -3,6 +3,7 @@ package com.google.inject.gee;
 import com.google.inject.BindingAnnotation;
 import com.google.inject.Key;
 import com.google.inject.TypeLiteral;
+import com.google.inject.spi.Dependency;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedElement;
@@ -35,6 +36,18 @@ public interface BindingAnnotationProvider {
             List<Annotation> qualifiers) {
         var binding = bindingAtInjectionPoint(owner, type, point, qualifiers);
         return binding == null ? null : Key.get(type, binding);
+    }
+
+    /** Returns an optional explicit key to try before Guice creates a just-in-time binding. */
+    default Key<?> fallbackKeyAtInjectionPoint(Dependency<?> dependency) { return null; }
+
+    /** Whether a binding provider also permits null at this field or parameter. */
+    default boolean allowsNull(Key<?> key, AnnotatedElement point) { return false; }
+
+    static boolean permitsNull(Key<?> key, AnnotatedElement point) {
+        for (var provider : ServiceLoader.load(BindingAnnotationProvider.class))
+            if (provider.allowsNull(key, point)) return true;
+        return false;
     }
 
     static List<Class<? extends Annotation>> getAllBindingAnnotations() {

@@ -48,6 +48,7 @@ import com.google.inject.spi.Dependency;
 import com.google.inject.spi.Element;
 import com.google.inject.spi.HasDependencies;
 import com.google.inject.gee.InjectionPoint;
+import com.google.inject.gee.BindingAnnotationProvider;
 import com.google.inject.spi.InstanceBinding;
 import com.google.inject.spi.ProviderBinding;
 import com.google.inject.spi.TypeConverterBinding;
@@ -1051,9 +1052,25 @@ final class InjectorImpl implements Injector, Lookups {
         return result;
     }
 
+    private <T> BindingImpl<? extends T> getDependencyBinding(Dependency<T> dependency, Errors errors)
+            throws ErrorsException {
+        var key = dependency.getKey();
+        if (dependency.getInjectionPoint() != null && bindingData.getExplicitBinding(key) == null) {
+            for (var provider : ServiceLoader.load(BindingAnnotationProvider.class)) {
+                var alternative = provider.fallbackKeyAtInjectionPoint(dependency);
+                if (alternative == null || alternative.getTypeLiteral().getRawType() != key.getTypeLiteral().getRawType())
+                    continue;
+                @SuppressWarnings("unchecked") // Providers bind a compatible key of the same raw type.
+                var binding = (BindingImpl<? extends T>) bindingData.getExplicitBinding(alternative);
+                if (binding != null) return binding;
+            }
+        }
+        return getBindingOrThrow(key, errors, JitLimitation.NO_JIT);
+    }
+
     <T> SingleParameterInjector<T> createParameterInjector(final Dependency<T> dependency, final Errors errors)
             throws ErrorsException {
-        BindingImpl<? extends T> binding = getBindingOrThrow(dependency.getKey(), errors, JitLimitation.NO_JIT);
+        BindingImpl<? extends T> binding = getDependencyBinding(dependency, errors);
         return new SingleParameterInjector<T>(dependency, binding);
     }
 
@@ -1085,7 +1102,7 @@ final class InjectorImpl implements Injector, Lookups {
             int before = errors.size();
             Scoping scoping = Scoping.makeInjectable(Scoping.forAnnotation(scopeAnnotation), this, errors);
             errors.throwIfNewErrors(before);
-            BindingImpl<? extends T> binding = getBindingOrThrow(dependency.getKey(), errors, JitLimitation.NO_JIT);
+            BindingImpl<? extends T> binding = getDependencyBinding(dependency, errors);
             Key<T> privateKey = Key.get(dependency.getKey().getTypeLiteral(), UniqueAnnotations.create());
             factory = Scoping.scope(privateKey, this, binding.getInternalFactory(), dependency, scoping);
             factories.put(dependency.getKey(), factory);
@@ -1105,7 +1122,7 @@ final class InjectorImpl implements Injector, Lookups {
         Class<? extends Annotation> scopeAnnotation = findScopeAnnotation(errors, annotations);
         errors.throwIfNewErrors(before);
         return scopeAnnotation == null
-                ? getBindingOrThrow(dependency.getKey(), errors, JitLimitation.NO_JIT)
+                ? getDependencyBinding(dependency, errors)
                         .getInternalFactory()
                 : getScopedFactory(dependency, scopeAnnotation, scopedFactories, errors);
     }

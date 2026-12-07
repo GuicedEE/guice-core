@@ -59,7 +59,7 @@ abstract class ProviderInternalFactory<T> implements InternalFactory<T> {
             if (provisionCallback == null) {
                 return provision(provider, dependency, constructionContext);
             } else {
-                return provisionCallback.provision(context, new ProvisionCallback<T>() {
+                return provisionCallback.provision(context, dependency, new ProvisionCallback<T>() {
                     @Override
                     public T call() throws InternalProvisionException {
                         return provision(provider, dependency, constructionContext);

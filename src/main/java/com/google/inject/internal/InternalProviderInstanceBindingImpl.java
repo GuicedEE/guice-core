@@ -103,7 +103,7 @@ final class InternalProviderInstanceBindingImpl<T> extends ProviderInstanceBindi
             if (provisionCallback == null) {
                 return doProvision(context, dependency);
             } else {
-                return provisionCallback.provision(context, new ProvisionCallback<T>() {
+                return provisionCallback.provision(context, dependency, new ProvisionCallback<T>() {
                     @Override
                     public T call() throws InternalProvisionException {
                         return doProvision(context, dependency);
@@ -148,7 +148,7 @@ final class InternalProviderInstanceBindingImpl<T> extends ProviderInstanceBindi
                 if (provisionCallback == null) {
                     return provision(dependency, context, constructionContext);
                 } else {
-                    return provisionCallback.provision(context, new ProvisionCallback<T>() {
+                    return provisionCallback.provision(context, dependency, new ProvisionCallback<T>() {
                         @Override
                         public T call() throws InternalProvisionException {
                             return provision(dependency, context, constructionContext);

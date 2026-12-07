@@ -98,7 +98,7 @@ final class ConstructorInjector<T> {
             if (provisionCallback == null) {
                 return provision(context, constructionContext);
             } else {
-                return provisionCallback.provision(context, new ProvisionCallback<T>() {
+                return provisionCallback.provision(context, dependency, new ProvisionCallback<T>() {
                     @Override
                     public T call() throws InternalProvisionException {
                         return provision(context, constructionContext);

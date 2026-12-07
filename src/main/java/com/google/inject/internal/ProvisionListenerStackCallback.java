@@ -19,6 +19,7 @@ package com.google.inject.internal;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Sets;
 import com.google.inject.Binding;
+import com.google.inject.spi.Dependency;
 import com.google.inject.spi.ProvisionListener;
 import java.util.List;
 import java.util.Set;
@@ -59,7 +60,12 @@ final class ProvisionListenerStackCallback<T> {
     }
 
     public T provision(InternalContext context, ProvisionCallback<T> callable) throws InternalProvisionException {
-        Provision provision = new Provision(callable);
+        return provision(context, null, callable);
+    }
+
+    T provision(InternalContext context, Dependency<?> dependency, ProvisionCallback<T> callable)
+            throws InternalProvisionException {
+        Provision provision = new Provision(dependency, callable);
         RuntimeException caught = null;
         try {
             provision.provision();
@@ -89,13 +95,15 @@ final class ProvisionListenerStackCallback<T> {
     }
 
     private class Provision extends ProvisionListener.ProvisionInvocation<T> {
+        final Dependency<?> dependency;
         final ProvisionCallback<T> callable;
         int index = -1;
         T result;
         InternalProvisionException exceptionDuringProvision;
         ProvisionListener erredListener;
 
-        public Provision(ProvisionCallback<T> callable) {
+        Provision(Dependency<?> dependency, ProvisionCallback<T> callable) {
+            this.dependency = dependency;
             this.callable = callable;
         }
 
@@ -126,6 +134,9 @@ final class ProvisionListenerStackCallback<T> {
             }
             return result;
         }
+
+        @Override
+        public Dependency<?> getDependency() { return dependency; }
 
         @Override
         public Binding<T> getBinding() {

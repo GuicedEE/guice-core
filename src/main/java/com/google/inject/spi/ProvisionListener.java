@@ -61,6 +61,9 @@ public interface ProvisionListener {
          */
         public abstract Binding<T> getBinding();
 
+        /** Returns the dependency requesting this provision, or null for member injection into an existing instance. */
+        public Dependency<?> getDependency() { return null; }
+
         /** Performs the provision, returning the object provisioned. */
         public abstract T provision();
     }
