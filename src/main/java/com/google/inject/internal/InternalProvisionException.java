@@ -19,6 +19,7 @@ import static com.google.common.base.Preconditions.checkArgument;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
+import com.google.common.collect.MapMaker;
 import com.google.inject.*;
 import com.google.inject.internal.util.SourceProvider;
 import com.google.inject.internal.util.StackTraceElements;
@@ -31,7 +32,6 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -60,8 +60,10 @@ import java.util.logging.Logger;
  */
 public final class InternalProvisionException extends Exception {
     private static final Logger logger = Logger.getLogger(Guice.class.getName());
+    // Weak identity keys: a dependency refers to its declaring class, so strong entries would keep the class
+    // loader of a retired application generation reachable for the life of the JVM.
     private static final Set<Dependency<?>> warnedDependencies =
-            Collections.newSetFromMap(new ConcurrentHashMap<Dependency<?>, Boolean>());
+            Collections.newSetFromMap(new MapMaker().weakKeys().<Dependency<?>, Boolean>makeMap());
 
     public static InternalProvisionException circularDependenciesDisabled(Class<?> expectedType) {
         return create(

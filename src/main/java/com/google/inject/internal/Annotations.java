@@ -73,8 +73,11 @@ public class Annotations {
         return hasMethods;
     }
 
+    // Weak values as well as keys: the generated annotation refers to its own annotation type, so strong values
+    // would keep that type (and its class loader) reachable from its own entry after an application is retired.
     private static final LoadingCache<Class<? extends Annotation>, Annotation> cache = CacheBuilder.newBuilder()
             .weakKeys()
+            .weakValues()
             .build(new CacheLoader<Class<? extends Annotation>, Annotation>() {
                 @Override
                 public Annotation load(Class<? extends Annotation> input) {
