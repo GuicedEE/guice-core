@@ -39,7 +39,7 @@ A type listener can register an `InjectionListener` together with a set of zero-
 
 A Guice `TypeListener` can call `encounter.bindConstructorInterceptor(constructor, interceptor)` inside `hear`. Supply the Java constructor of the encountered type and an AOP Alliance `ConstructorInterceptor`. Guice runs the interceptors registered for the constructor it selects, in registration order. This works for final classes and with Guice bytecode generation disabled.
 
-Guice resolves the constructor arguments before entering the chain. An interceptor can inspect or replace entries in `getArguments()`. Calling `proceed()` invokes the next interceptor and ultimately constructs the target through the existing Guice construction proxy. `getThis()` exposes the new target after construction. Guice performs member injection after the interceptor chain returns. The Jakarta binding and callback adapter lives in `guiced.net:cdi`.
+Guice resolves the constructor arguments before entering the chain. An interceptor can inspect or replace entries in `getArguments()`. Calling `proceed()` invokes the next interceptor and ultimately constructs the target through the existing Guice construction proxy. `getThis()` exposes the new target after construction. Guice performs member injection after the interceptor chain returns. The Jakarta binding and callback adapter lives in `com.guicedee:cdi`.
 
 To keep method-interceptor state on one target, register a method interceptor through `TypeEncounter.bindInterceptor`. In the constructor interceptor, call `InterceptedConstruction.setMethodInterceptor(registered, replacement)` before proceeding to allocation. Guice substitutes the matching callback by identity in that target’s AOP proxy. Other targets retain their own callbacks and other interceptors keep their position in the method chain.
 
@@ -47,7 +47,7 @@ To keep method-interceptor state on one target, register a method interceptor th
 
 ```xml
 <dependency>
-    <groupId>guiced.net.services</groupId>
+    <groupId>com.guicedee.services</groupId>
     <artifactId>guice</artifactId>
 </dependency>
 ```
