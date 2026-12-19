@@ -117,7 +117,7 @@ public final class InternalFlags {
         AUTO {
             @Override
             boolean enabled() {
-                return System.console() != null && System.getenv("TERM") != null;
+                return System.console() != null && (System.getProperty("TERM") != null || System.getenv("TERM") != null);
             }
         },
         ON {
